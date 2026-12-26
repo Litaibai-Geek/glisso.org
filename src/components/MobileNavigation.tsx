@@ -52,7 +52,7 @@ export function MobileNavigation(props: { items: NavigationItem[] }) {
           id={menuId}
           className="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-72 rounded-none border border-[#12141A]/25 bg-[#F4F5F6] p-3 shadow-2xl"
         >
-          <div className="mb-3"><StaticGameSearch locale={locale} variant="compact" inputId="game-search-mobile" /></div>
+          <div className="mb-3 md:hidden"><StaticGameSearch locale={locale} variant="compact" inputId="game-search-mobile" /></div>
           <nav aria-label={t("mobile_navigation")}>
             <ul className="space-y-px bg-[#12141A]/10">
               {props.items.map((item) => (

@@ -23,8 +23,16 @@ export function StudioSettingsModal(props: StudioSettingsModalProps) {
   const { profile } = props
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#12141A]/90 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md space-y-4 rounded-none border border-white/15 bg-[#1B1E26] p-5 text-white shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Studio and audio settings"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) props.onClose()
+      }}
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-[#12141A]/90 p-4 pt-6 backdrop-blur-sm sm:items-center sm:pt-4"
+    >
+      <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-none border border-white/15 bg-[#1B1E26] p-5 text-white shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold tracking-[0.2em] text-brand uppercase">
@@ -82,7 +90,7 @@ export function StudioSettingsModal(props: StudioSettingsModalProps) {
         {/* Instrument Kit */}
         <div className="space-y-1.5">
           <span className="block text-xs font-bold text-slate-300">Tap Instrument Kit</span>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {SOUND_KITS.map((kit) => (
               <button
                 key={kit}

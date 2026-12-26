@@ -161,15 +161,33 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
   }
 
   useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) =>
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    const isSpaceKey = (event: KeyboardEvent) =>
+      event.code === "Space" || event.key === " " || event.key === "Spacebar"
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return
-      if (phaseRef.current === "running" && (event.code === "Space" || event.key === "Enter")) {
+      if (isEditableTarget(event.target)) return
+      if (phaseRef.current === "running" && (isSpaceKey(event) || event.key === "Enter" || event.code === "Enter")) {
         event.preventDefault()
-        handleTap()
+        if (!event.repeat) handleTap()
       }
     }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
+    const onKeyPress = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return
+      if (phaseRef.current === "running" && isSpaceKey(event)) {
+        event.preventDefault()
+      }
+    }
+    window.addEventListener("keydown", onKeyDown, { capture: true })
+    window.addEventListener("keypress", onKeyPress, { capture: true })
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, { capture: true })
+      window.removeEventListener("keypress", onKeyPress, { capture: true })
+    }
   })
 
   const isBlindPhase = currentBeat > GUIDED_BEATS
@@ -257,7 +275,7 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
           </div>
 
           {/* 16 beat progress dots */}
-          <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="grid grid-cols-8 place-items-center gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-1.5">
             {Array.from({ length: TOTAL_BEATS }, (_, idx) => {
               const b = idx + 1
               const isBlind = b > GUIDED_BEATS

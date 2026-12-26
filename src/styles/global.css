@@ -144,6 +144,25 @@ body {
   color: #12141A;
   font-size: 0.88em;
 }
+.article-content :not(pre) > code {
+  white-space: nowrap;
+}
+.article-content pre {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid rgba(18, 20, 26, 0.2);
+  background: #12141A;
+  padding: 1rem;
+  color: #F4F5F6;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.article-content pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  white-space: pre;
+}
 
 .article-content table {
   display: table;
@@ -188,7 +207,20 @@ body {
 @media (max-width: 640px) {
   .article-content { font-size: 0.875rem; }
   .article-content h2 { margin-top: 2.25rem; font-size: 1.4rem; }
-  .article-content table { display: block; max-width: 100%; overflow-x: auto; table-layout: auto; white-space: normal; }
+  .article-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    table-layout: auto;
+    white-space: normal;
+    background:
+      linear-gradient(to right, #FFFFFF 20%, rgba(255, 255, 255, 0)) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, #FFFFFF 20%, rgba(255, 255, 255, 0)) right center / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(18, 20, 26, 0.16), transparent) left center / 12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(18, 20, 26, 0.16), transparent) right center / 12px 100% no-repeat scroll
+      #FFFFFF;
+  }
   .article-content th,
   .article-content td { min-width: 10rem; }
 }

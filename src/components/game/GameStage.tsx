@@ -68,25 +68,25 @@ export function GameStage(props: GameStageProps) {
 
   return (
     <section className="brand-hero-glow border-b border-[#12141A]/15">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-        <header className="mb-4 text-center">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 [@media(max-height:500px)]:py-2">
+        <header className="mb-4 text-center [@media(max-height:500px)]:mb-2">
           <p className="text-[10px] font-bold tracking-[0.22em] text-[#E5484D] uppercase">
             // 00 — Rhythm Sight-Reading Console
           </p>
-          <h1 className="nw-display mt-1.5 text-4xl font-bold leading-none text-[#12141A] sm:text-5xl">
+          <h1 className="nw-display mt-1.5 text-4xl font-bold leading-none text-[#12141A] sm:text-5xl [@media(max-height:500px)]:text-2xl">
             {props.title}
           </h1>
-          <p className="mt-2 text-[10px] font-medium tracking-[0.16em] text-[#12141A]/55 uppercase">
+          <p className="mt-2 text-[10px] font-medium tracking-[0.16em] text-[#12141A]/55 uppercase [@media(max-height:500px)]:mt-1">
             Scrolling 60fps Staff · 7 Classics · UTC Daily · Web Audio
           </p>
         </header>
 
         <div
           ref={stageRef}
-          className={`relative mx-auto w-full overflow-hidden rounded-none border border-[#12141A] bg-[#12141A] text-[#F4F5F6] shadow-[0_24px_60px_rgba(18,20,26,0.16)] ${
+          className={`relative mx-auto w-full scroll-mt-16 overflow-hidden rounded-none border border-[#12141A] bg-[#12141A] text-[#F4F5F6] shadow-[0_24px_60px_rgba(18,20,26,0.16)] [@media(max-height:500px)]:scroll-mt-2 ${
             props.stageMode === "iframe"
               ? `${ratioClass} min-h-[380px] sm:min-h-[480px]`
-              : "min-h-[500px] sm:min-h-[540px]"
+              : "min-h-[500px] sm:min-h-[540px] [@media(max-height:500px)]:min-h-[340px]"
           }`}
         >
           {props.stageMode === "iframe" && props.iframeUrl ? (
@@ -99,7 +99,7 @@ export function GameStage(props: GameStageProps) {
               loading="eager"
             />
           ) : (
-            <PlayableGameCanvas key={resetNonce} componentKey={props.componentKey} />
+            <PlayableGameCanvas componentKey={props.componentKey} resetNonce={resetNonce} />
           )}
         </div>
 

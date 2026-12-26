@@ -46,23 +46,30 @@ async function copyTextSafe(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text)
+      window.getSelection()?.removeAllRanges()
       return true
     }
   } catch {
     // Fall back below.
   }
+  const area = document.createElement("textarea")
+  area.value = text
+  area.setAttribute("readonly", "")
+  area.style.position = "fixed"
+  area.style.left = "-9999px"
+  area.style.top = "0"
+  area.style.opacity = "0"
   try {
-    const area = document.createElement("textarea")
-    area.value = text
-    area.style.position = "fixed"
-    area.style.opacity = "0"
     document.body.appendChild(area)
+    area.focus({ preventScroll: true })
     area.select()
-    const ok = document.execCommand("copy")
-    area.remove()
-    return ok
+    area.setSelectionRange(0, text.length)
+    return document.execCommand("copy")
   } catch {
     return false
+  } finally {
+    area.remove()
+    window.getSelection()?.removeAllRanges()
   }
 }
 
@@ -180,6 +187,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
       : url
     const ok = await copyTextSafe(content)
     if (ok) {
+      window.getSelection()?.removeAllRanges()
       setCopiedState(withMessage ? "text" : "link")
       window.setTimeout(() => setCopiedState("none"), 2400)
     }
@@ -283,8 +291,8 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-xs font-bold text-[#F4F5F6]">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-bold text-[#F4F5F6] sm:text-xs">
               {props.variant === "incoming"
                 ? `${props.fromName}'s Live Recording`
                 : "Your Recorded Performance"}

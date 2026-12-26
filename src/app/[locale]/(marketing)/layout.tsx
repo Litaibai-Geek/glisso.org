@@ -27,7 +27,7 @@ export default async function Layout(props: {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F5F6] text-[#12141A]">
-      <header className="sticky top-0 z-50 border-b border-[#12141A]/15 bg-[#F4F5F6]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-[#12141A]/15 bg-[#F4F5F6]/92 backdrop-blur-md [@media(max-height:500px)]:static">
         <nav className="mx-auto flex h-[60px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-8">
             <Link

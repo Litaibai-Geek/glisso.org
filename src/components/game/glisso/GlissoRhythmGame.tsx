@@ -115,36 +115,45 @@ async function copyTextSafe(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text)
+      window.getSelection()?.removeAllRanges()
       return true
     }
   } catch {
     // Fall back to execCommand below.
   }
+  const area = document.createElement("textarea")
+  area.value = text
+  area.setAttribute("readonly", "")
+  area.style.position = "fixed"
+  area.style.left = "-9999px"
+  area.style.top = "0"
+  area.style.opacity = "0"
   try {
-    const area = document.createElement("textarea")
-    area.value = text
-    area.style.position = "fixed"
-    area.style.opacity = "0"
     document.body.appendChild(area)
+    area.focus({ preventScroll: true })
     area.select()
-    const ok = document.execCommand("copy")
-    area.remove()
-    return ok
+    area.setSelectionRange(0, text.length)
+    return document.execCommand("copy")
   } catch {
     return false
+  } finally {
+    area.remove()
+    window.getSelection()?.removeAllRanges()
   }
 }
 
 const INITIAL_PREVIEW = buildDailyPatterns("2026-01-01")[2]
 
 /** Continuous, chord-backed arcade rhythm sight-reading game with Daily Jam, Endless, Echo Jam, Tempo Test, and Ghost Duel. */
-export function GlissoRhythmGame() {
+export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [todayUtc, setTodayUtc] = useState("UTC")
   const [activeDailyDate, setActiveDailyDate] = useState("UTC")
   const [tab, setTab] = useState<StageTab>("play")
   const [mode, setMode] = useState<GameMode>("songs")
   const [showMoreModes, setShowMoreModes] = useState(false)
   const [showPracticeOptions, setShowPracticeOptions] = useState(false)
+  const [tempoResetNonce, setTempoResetNonce] = useState(0)
+  const lastResetNonceRef = useRef(props.resetNonce ?? 0)
   const moreMenuRef = useRef<HTMLDivElement | null>(null)
   const [leaderboardFocus, setLeaderboardFocus] = useState<{
     board: LeaderboardBoard
@@ -228,6 +237,7 @@ export function GlissoRhythmGame() {
   const [lastStageSummary, setLastStageSummary] = useState<StageSummary | null>(null)
   const [copiedState, setCopiedState] = useState<"none" | "score" | "link" | "duel" | "img" | "endless">("none")
 
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<RhythmAudioEngine | null>(null)
   const playheadRef = useRef<SVGGElement | null>(null)
   const scrollTrackRef = useRef<SVGGElement | null>(null)
@@ -332,58 +342,77 @@ export function GlissoRhythmGame() {
     dailyPatternsRef.current = todayDaily
     audioRef.current = new RhythmAudioEngine()
 
-    const card = decodeMusicalCardHash(window.location.hash)
-    const duel = card ? null : decodeDuelHash(window.location.hash)
-    const challenge = card || duel ? null : decodeChallengeHash(window.location.hash)
-    if (card) {
-      const targetSong = getSongById(card.s)
-      if (targetSong) {
-        setSelectedSongId(targetSong.id)
-        songIdRef.current = targetSong.id
-        setIncomingCard(card)
-        setMode("songs")
+    const applyHash = (rawHash: string): boolean => {
+      const card = decodeMusicalCardHash(rawHash)
+      const duel = card ? null : decodeDuelHash(rawHash)
+      const challenge = card || duel ? null : decodeChallengeHash(rawHash)
+      if (card) {
+        const targetSong = getSongById(card.s)
+        if (targetSong) {
+          stopPlayback()
+          setIncomingDuel(null)
+          setIncomingChallenge(null)
+          setSelectedSongId(targetSong.id)
+          songIdRef.current = targetSong.id
+          setIncomingCard(card)
+          setMode("songs")
+          setTab("play")
+          setPhase("summary")
+          return true
+        }
+      } else if (duel) {
+        stopPlayback()
+        setIncomingCard(null)
+        setIncomingChallenge(null)
+        setIncomingDuel(duel)
+        setPracticeMeter(duel.m)
+        setPracticeDifficulty(duel.d)
+        setPracticeFocus(duel.f)
+        setPracticeBpm(duel.b)
+        setPracticeNonce(duel.n)
+        setPracticePattern(
+          buildPracticePattern({
+            meter: duel.m,
+            difficulty: duel.d,
+            focus: duel.f,
+            bpm: duel.b,
+            nonce: duel.n,
+          }),
+        )
+        setMode("practice")
         setTab("play")
-        setPhase("summary")
+        setPhase("ready")
+        setProfile((prev) => ({ ...prev, melodic: duel.l === 1 }))
+        return true
+      } else if (challenge) {
+        stopPlayback()
+        setIncomingCard(null)
+        setIncomingDuel(null)
+        setIncomingChallenge(challenge)
+        setPracticeMeter(challenge.m)
+        setPracticeDifficulty(challenge.d)
+        setPracticeFocus(challenge.f)
+        setPracticeBpm(challenge.b)
+        setPracticeNonce(challenge.n)
+        setPracticePattern(
+          buildPracticePattern({
+            meter: challenge.m,
+            difficulty: challenge.d,
+            focus: challenge.f,
+            bpm: challenge.b,
+            nonce: challenge.n,
+          }),
+        )
+        setMode("practice")
+        setTab("play")
+        setPhase("ready")
+        setProfile((prev) => ({ ...prev, melodic: challenge.l === 1 }))
+        return true
       }
-    } else if (duel) {
-      setIncomingDuel(duel)
-      setPracticeMeter(duel.m)
-      setPracticeDifficulty(duel.d)
-      setPracticeFocus(duel.f)
-      setPracticeBpm(duel.b)
-      setPracticeNonce(duel.n)
-      setPracticePattern(
-        buildPracticePattern({
-          meter: duel.m,
-          difficulty: duel.d,
-          focus: duel.f,
-          bpm: duel.b,
-          nonce: duel.n,
-        }),
-      )
-      setMode("practice")
-      setTab("play")
-      setProfile((prev) => ({ ...prev, melodic: duel.l === 1 }))
-    } else if (challenge) {
-      setIncomingChallenge(challenge)
-      setPracticeMeter(challenge.m)
-      setPracticeDifficulty(challenge.d)
-      setPracticeFocus(challenge.f)
-      setPracticeBpm(challenge.b)
-      setPracticeNonce(challenge.n)
-      setPracticePattern(
-        buildPracticePattern({
-          meter: challenge.m,
-          difficulty: challenge.d,
-          focus: challenge.f,
-          bpm: challenge.b,
-          nonce: challenge.n,
-        }),
-      )
-      setMode("practice")
-      setTab("play")
-      setProfile((prev) => ({ ...prev, melodic: challenge.l === 1 }))
-    } else {
+      return false
+    }
+
+    if (!applyHash(window.location.hash)) {
       const isReturningWithUnplayedDaily =
         (loaded.totalNotes > 0 || loaded.streak > 0) && !loaded.dailyArchive[todayKey]
       setMode(isReturningWithUnplayedDaily ? "daily" : "songs")
@@ -407,7 +436,13 @@ export function GlissoRhythmGame() {
       )
     }
 
+    const onHashChange = () => {
+      applyHash(window.location.hash)
+    }
+    window.addEventListener("hashchange", onHashChange)
+
     return () => {
+      window.removeEventListener("hashchange", onHashChange)
       runIdRef.current += 1
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
       if (padTimerRef.current !== null) window.clearTimeout(padTimerRef.current)
@@ -514,9 +549,22 @@ export function GlissoRhythmGame() {
     setArcadeScore(0)
     setLastStageSummary(null)
     setCopiedState("none")
+    tabRef.current = "play"
+    modeRef.current = options.startMode
+    phaseRef.current = "playing"
+    if (
+      document.activeElement instanceof HTMLElement &&
+      !(document.activeElement instanceof HTMLInputElement) &&
+      !(document.activeElement instanceof HTMLTextAreaElement)
+    ) {
+      document.activeElement.blur()
+    }
     setTab("play")
     setMode(options.startMode)
     setPhase("playing")
+    if (window.innerHeight <= 520) {
+      rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" })
+    }
 
     activePatternRef.current = options.initialPattern
     await engine.ensureUnlocked()
@@ -1162,6 +1210,7 @@ export function GlissoRhythmGame() {
     const engine = audioRef.current ?? new RhythmAudioEngine()
     audioRef.current = engine
     engine.setMuted(muted)
+    phaseRef.current = "demo"
     setPhase("demo")
     activePatternRef.current = pattern
     await engine.ensureUnlocked()
@@ -1351,34 +1400,110 @@ export function GlissoRhythmGame() {
   }
 
   useEffect(() => {
+    if (props.resetNonce === undefined || props.resetNonce === lastResetNonceRef.current) return
+    lastResetNonceRef.current = props.resetNonce
+    stopPlayback()
+    setShowStudio(false)
+    setShowCalibration(false)
+    setShowMoreModes(false)
+    if (tabRef.current === "tempo") {
+      setTempoResetNonce((n) => n + 1)
+    } else if (modeRef.current === "practice") {
+      refreshPracticeChart({ increment: false })
+    } else if (modeRef.current === "songs") {
+      setActiveSongPattern(null)
+      setSongSummaries([])
+      setIncomingCard(null)
+      setPhase("ready")
+    } else if (modeRef.current === "daily") {
+      setStageIndex(0)
+      setDailySummaries([])
+      setPhase("ready")
+    } else if (modeRef.current === "endless") {
+      setEndless({
+        round: 1,
+        hearts: ENDLESS_MAX_HEARTS,
+        score: 0,
+        bpm: 84,
+        active: false,
+        gameOver: false,
+      })
+      setEndlessPattern(buildEndlessPattern({ round: 1, seed: endlessSeedRef.current }))
+      setPhase("ready")
+    } else if (modeRef.current === "echo") {
+      setEchoRound(1)
+      setPhase("ready")
+    }
+  }, [props.resetNonce])
+
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) =>
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    const isSpaceKey = (event: KeyboardEvent) =>
+      event.code === "Space" || event.key === " " || event.key === "Spacebar"
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (showCalibration || showStudio || tabRef.current !== "play" || event.repeat) return
-      const isActionKey = event.code === "Space" || event.key === "Enter"
-      if (!isActionKey) return
+      if (isEditableTarget(event.target)) return
+      if (showCalibration || showStudio || tabRef.current !== "play") return
+      const isSpace = isSpaceKey(event)
+      const isEnter = event.key === "Enter" || event.code === "Enter"
+      if (!isSpace && !isEnter) return
 
       if (phaseRef.current === "playing") {
         event.preventDefault()
-        handleTap()
+        if (!event.repeat) handleTap()
         return
       }
-      if (phaseRef.current === "summary" && modeRef.current === "endless" && event.code === "Space") {
+      if (phaseRef.current === "demo" && isSpace) {
         event.preventDefault()
-        startEndlessArcade()
         return
       }
-      if (phaseRef.current === "result" && modeRef.current === "practice" && event.key === "Enter") {
+      if (phaseRef.current === "summary" && modeRef.current === "endless" && isSpace) {
         event.preventDefault()
-        refreshPracticeChart({ increment: true, autoPlay: true })
+        if (!event.repeat) startEndlessArcade()
+        return
+      }
+      if (phaseRef.current === "result" && modeRef.current === "practice" && isEnter) {
+        event.preventDefault()
+        if (!event.repeat) refreshPracticeChart({ increment: true, autoPlay: true })
+      }
+    }
+    const onKeyPress = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return
+      if (showCalibration || showStudio || tabRef.current !== "play") return
+      if (!isSpaceKey(event)) return
+      if (
+        phaseRef.current === "playing" ||
+        phaseRef.current === "demo" ||
+        (phaseRef.current === "summary" && modeRef.current === "endless")
+      ) {
+        event.preventDefault()
       }
     }
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space" || event.key === "Enter") handleRelease()
+      const isSpace = isSpaceKey(event)
+      if (
+        isSpace &&
+        !isEditableTarget(event.target) &&
+        !showCalibration &&
+        !showStudio &&
+        tabRef.current === "play" &&
+        (phaseRef.current === "playing" || phaseRef.current === "demo")
+      ) {
+        event.preventDefault()
+      }
+      if (isSpace || event.key === "Enter" || event.code === "Enter") handleRelease()
     }
-    window.addEventListener("keydown", onKeyDown)
-    window.addEventListener("keyup", onKeyUp)
+    window.addEventListener("keydown", onKeyDown, { capture: true })
+    window.addEventListener("keypress", onKeyPress, { capture: true })
+    window.addEventListener("keyup", onKeyUp, { capture: true })
     return () => {
-      window.removeEventListener("keydown", onKeyDown)
-      window.removeEventListener("keyup", onKeyUp)
+      window.removeEventListener("keydown", onKeyDown, { capture: true })
+      window.removeEventListener("keypress", onKeyPress, { capture: true })
+      window.removeEventListener("keyup", onKeyUp, { capture: true })
     }
   })
 
@@ -1465,6 +1590,7 @@ export function GlissoRhythmGame() {
     if (!text) return
     const ok = await copyTextSafe(text)
     if (ok) {
+      window.getSelection()?.removeAllRanges()
       setCopiedState(kind)
       window.setTimeout(() => setCopiedState("none"), 2200)
     }
@@ -1504,7 +1630,8 @@ export function GlissoRhythmGame() {
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-3 text-[#F4F5F6] transition sm:gap-3 sm:p-5 ${comboBorderClass}`}
+      ref={rootRef}
+      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-3 text-[#F4F5F6] transition sm:gap-3 sm:p-5 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-2.5 ${comboBorderClass}`}
     >
       {/* Studio Popover & Calibration Modal */}
       {showStudio ? (
@@ -1527,7 +1654,7 @@ export function GlissoRhythmGame() {
 
       {/* Clean, Minimal Single-Row Top Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               { label: "Songs", active: tab === "play" && mode === "songs", onClick: () => { stopPlayback(); setShowMoreModes(false); setIncomingCard(null); setTab("play"); setMode("songs"); setPhase("ready") } },
@@ -1539,7 +1666,7 @@ export function GlissoRhythmGame() {
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className={`rounded-none px-3 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition ${
+              className={`min-h-9 rounded-none px-3 py-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:py-1 ${
                 item.active
                   ? "bg-[#F4F5F6] text-[#12141A]"
                   : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
@@ -1568,7 +1695,7 @@ export function GlissoRhythmGame() {
                   aria-expanded={showMoreModes}
                   aria-haspopup="menu"
                   onClick={() => setShowMoreModes((open) => !open)}
-                  className={`inline-flex items-center gap-1 rounded-none px-2.5 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition ${
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-none px-2.5 py-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:py-1 ${
                     isSecondaryActive
                       ? "bg-[#F4F5F6] text-[#12141A]"
                       : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
@@ -1582,7 +1709,7 @@ export function GlissoRhythmGame() {
             {showMoreModes && (
               <div
                 role="menu"
-                className="absolute top-full left-0 z-40 mt-1.5 w-60 rounded-none border border-white/20 bg-[#12141A] p-1 shadow-2xl"
+                className="absolute top-full right-0 z-40 mt-1.5 max-h-[calc(100dvh-5rem)] w-60 max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-none border border-white/20 bg-[#12141A] p-1 shadow-2xl sm:right-auto sm:left-0"
               >
                 <button
                   type="button"
@@ -1597,7 +1724,7 @@ export function GlissoRhythmGame() {
                     }
                     setPhase("ready")
                   }}
-                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition [@media(max-height:500px)]:py-1.5 ${
                     tab === "play" && mode === "endless"
                       ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
                       : "text-[#F4F5F6] hover:bg-[#1B1E26]"
@@ -1616,7 +1743,7 @@ export function GlissoRhythmGame() {
                     setMode("echo")
                     setPhase("ready")
                   }}
-                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition [@media(max-height:500px)]:py-1.5 ${
                     tab === "play" && mode === "echo"
                       ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
                       : "text-[#F4F5F6] hover:bg-[#1B1E26]"
@@ -1633,7 +1760,7 @@ export function GlissoRhythmGame() {
                     setShowMoreModes(false)
                     setTab("tempo")
                   }}
-                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition [@media(max-height:500px)]:py-1.5 ${
                     tab === "tempo"
                       ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
                       : "text-[#F4F5F6] hover:bg-[#1B1E26]"
@@ -1664,7 +1791,7 @@ export function GlissoRhythmGame() {
               })
               setTab("leaderboard")
             }}
-            className={`rounded-none border px-2.5 py-1 transition ${
+            className={`min-h-9 rounded-none border px-2.5 py-1.5 transition sm:min-h-0 sm:py-1 ${
               tab === "leaderboard" || tab === "stats" || tab === "archive"
                 ? "border-[#FF6B6B] bg-[#FF6B6B] text-[#12141A]"
                 : "border-white/15 bg-[#1B1E26] text-[#F4F5F6]/80 hover:border-[#FF6B6B] hover:text-white"
@@ -1675,7 +1802,7 @@ export function GlissoRhythmGame() {
           <button
             type="button"
             onClick={() => setShowStudio(true)}
-            className="rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white"
+            className="min-h-9 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0 sm:py-1"
             title="Timing mode, backing groove, instrument kit & latency calibration"
           >
             Studio
@@ -1685,7 +1812,7 @@ export function GlissoRhythmGame() {
             onClick={toggleMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
             title={muted ? "Unmute sound" : "Mute sound"}
-            className="rounded-none border border-white/15 bg-[#1B1E26] px-2 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white"
+            className="min-h-9 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0 sm:px-2 sm:py-1"
           >
             {muted ? "🔇" : "🔊"}
           </button>
@@ -1695,6 +1822,7 @@ export function GlissoRhythmGame() {
       {/* Sub-Panels: Tempo Test / Leaderboard / Archive / Stats */}
       {tab === "tempo" && (
         <BlindTempoTest
+          key={tempoResetNonce}
           audioOffsetMs={profile.audioOffsetMs}
           muted={muted}
           bestScore={profile.tempoTestBestScore}
@@ -1874,7 +2002,12 @@ export function GlissoRhythmGame() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => refreshPracticeChart({ focus: item.id, increment: true })}
+                    onClick={() =>
+                      refreshPracticeChart({
+                        focus: practiceFocus === item.id && item.id !== "all" ? "all" : item.id,
+                        increment: true,
+                      })
+                    }
                     className={`rounded px-2 py-0.5 font-semibold transition ${
                       practiceFocus === item.id
                         ? "bg-sky-400 text-slate-950"

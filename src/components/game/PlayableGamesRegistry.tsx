@@ -613,12 +613,12 @@ function ClickerDemoGame() {
   )
 }
 
-export function PlayableGameCanvas(props: { componentKey?: string }) {
+export function PlayableGameCanvas(props: { componentKey?: string; resetNonce?: number }) {
   if (props.componentKey === "glisso-rhythm") {
-    return <GlissoRhythmGame />
+    return <GlissoRhythmGame resetNonce={props.resetNonce} />
   }
   if (props.componentKey === "clicker-demo") {
-    return <ClickerDemoGame />
+    return <ClickerDemoGame key={props.resetNonce} />
   }
-  return <QbReadDemoGame />
+  return <QbReadDemoGame key={props.resetNonce} />
 }
