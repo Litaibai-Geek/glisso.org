@@ -8,6 +8,10 @@ import { Link } from "@/libs/I18nNavigation"
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void
+    posthog?: {
+      opt_in_capturing?: () => void
+      opt_out_capturing?: () => void
+    }
   }
 }
 
@@ -31,6 +35,11 @@ function updateGoogleConsent(analyticsGranted: boolean) {
     ad_user_data: "denied",
     ad_personalization: "denied",
   })
+  if (analyticsGranted) {
+    window.posthog?.opt_in_capturing?.()
+  } else {
+    window.posthog?.opt_out_capturing?.()
+  }
 }
 
 export function CookieConsent() {

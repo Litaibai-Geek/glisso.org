@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 
 import { routing } from "@/libs/I18nRouting"
 import { GoogleAnalytics } from "@/components/GoogleAnalytics"
+import { PostHogAnalytics } from "@/components/PostHogAnalytics"
 import { PvuvAnalytics } from "@/components/PvuvAnalytics"
 import { CookieConsent } from "@/components/CookieConsent"
 import { AdProvider } from "@/components/AdSlot"
@@ -94,6 +95,10 @@ export default async function RootLayout(props: {
         {SiteConfig.analytics.googleAnalyticsEnabled && (
           <GoogleAnalytics measurementId={Env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         )}
+        <PostHogAnalytics
+          apiKey={Env.NEXT_PUBLIC_POSTHOG_KEY}
+          apiHost={Env.NEXT_PUBLIC_POSTHOG_HOST}
+        />
       </body>
     </html>
   )

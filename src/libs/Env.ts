@@ -18,6 +18,8 @@ export const Env = createEnv({
     NEXT_PUBLIC_BING_SITE_VERIFICATION: z.string().min(1).optional(),
     NEXT_PUBLIC_PVUV_SITE_ID: z.string().trim().min(1).optional(),
     NEXT_PUBLIC_PVUV_API_URL: z.url().optional(),
+    NEXT_PUBLIC_POSTHOG_KEY: z.string().trim().min(1).optional(),
+    NEXT_PUBLIC_POSTHOG_HOST: z.url().optional(),
   },
 
   shared: {
@@ -37,6 +39,8 @@ export const Env = createEnv({
       process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION,
     NEXT_PUBLIC_PVUV_SITE_ID: process.env.NEXT_PUBLIC_PVUV_SITE_ID,
     NEXT_PUBLIC_PVUV_API_URL: process.env.NEXT_PUBLIC_PVUV_API_URL,
+    NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+    NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     NODE_ENV: process.env.NODE_ENV,
   },
 })
