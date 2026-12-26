@@ -861,7 +861,7 @@ export function encodeMusicalCardHash(payload: MusicalCardPayload): string {
   params.set(
     "o",
     payload.o
-      .slice(0, 64)
+      .slice(0, 120)
       .map((val) =>
         val === null ? "x" : String(Math.max(-180, Math.min(180, Math.round(val)))),
       )
@@ -907,7 +907,7 @@ export function decodeMusicalCardHash(hash: string): MusicalCardPayload | null {
     k,
     a: Math.round(a),
     p: Math.round(p),
-    o: offsets.slice(0, 64),
+    o: offsets.slice(0, 120),
   }
 }
 

@@ -24,7 +24,7 @@ import {
   type Meter,
   type SkillFocus,
 } from "./rhythmTypes"
-import { SONG_LIBRARY, buildFullSongPattern } from "./songLibrary"
+import { SONG_LIBRARY, buildFullSongPattern, estimateSongDurationSec } from "./songLibrary"
 
 describe("rhythmPatterns", () => {
   it("generates deterministic daily 5 sequences across meters", () => {
@@ -199,11 +199,11 @@ describe("timing and challenge encoding", () => {
 })
 
 describe("songLibrary and musical greeting cards", () => {
-  it("validates exact bar ticks, chords, and notes across all 7 classic songs", () => {
+  it("validates exact bar ticks, chords, duration, and notes across all 7 classic songs", () => {
     expect(SONG_LIBRARY).toHaveLength(7)
     for (const song of SONG_LIBRARY) {
       const spec = getMeterSpec(song.meter)
-      expect(song.phrases).toHaveLength(4)
+      expect(song.phrases).toHaveLength(8)
       for (const phrase of song.phrases) {
         expect(phrase.totalTicks).toBe(spec.ticksPerBar * 2)
         expect(phrase.customChords).toHaveLength(2)
@@ -217,9 +217,12 @@ describe("songLibrary and musical greeting cards", () => {
       }
 
       const full = buildFullSongPattern(song)
-      expect(full.bars).toBe(8)
-      expect(full.customChords).toHaveLength(8)
-      expect(full.totalTicks).toBe(spec.ticksPerBar * 8)
+      expect(full.bars).toBe(16)
+      expect(full.customChords).toHaveLength(16)
+      expect(full.totalTicks).toBe(spec.ticksPerBar * 16)
+      const estSec = estimateSongDurationSec(song)
+      expect(estSec).toBeGreaterThanOrEqual(25)
+      expect(estSec).toBeLessThanOrEqual(42)
       let fullCursor = 0
       for (const ev of full.events) {
         expect(ev.startTick).toBe(fullCursor)
@@ -229,7 +232,7 @@ describe("songLibrary and musical greeting cards", () => {
     }
   })
 
-  it("round-trips #card= musical greeting card hashes cleanly", () => {
+  it("round-trips #card= musical greeting card hashes cleanly including 80-note songs", () => {
     const hash = encodeMusicalCardHash({
       s: "happy-birthday",
       to: "Sarah!",
@@ -250,6 +253,19 @@ describe("songLibrary and musical greeting cards", () => {
       p: 14,
       o: [4, -6, null, 8, 0],
     })
+    const longOffsets = Array.from({ length: 80 }, (_, i) => (i % 11 === 0 ? null : (i % 20) - 10))
+    const longHash = encodeMusicalCardHash({
+      s: "fur-elise",
+      to: "Friend",
+      fr: "Alex",
+      w: "Full 16-bar run",
+      k: "piano",
+      a: 94,
+      p: 12,
+      o: longOffsets,
+    })
+    expect(decodeMusicalCardHash(longHash)?.o).toHaveLength(80)
+    expect(decodeMusicalCardHash(longHash)?.o).toEqual(longOffsets)
     expect(decodeMusicalCardHash("#card=s=INVALID")).toBeNull()
   })
 })

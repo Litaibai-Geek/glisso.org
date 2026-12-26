@@ -12,7 +12,7 @@ import {
 
 type PitchKey =
   | "C4" | "D4" | "E4" | "F4" | "F#4" | "G4" | "G#4" | "A4" | "B4"
-  | "C5" | "D5" | "D#5" | "E5" | "F5" | "G5" | "A5" | "R"
+  | "C5" | "D5" | "D#5" | "E5" | "F5" | "F#5" | "G5" | "A5" | "R"
 
 const PITCH_MAP: Record<Exclude<PitchKey, "R">, { midi: number; step: number; acc?: "#" | "b" }> = {
   C4: { midi: 60, step: -6 },
@@ -29,12 +29,15 @@ const PITCH_MAP: Record<Exclude<PitchKey, "R">, { midi: number; step: number; ac
   "D#5": { midi: 75, step: 2, acc: "#" },
   E5: { midi: 76, step: 3 },
   F5: { midi: 77, step: 4 },
+  "F#5": { midi: 78, step: 4, acc: "#" },
   G5: { midi: 79, step: 5 },
   A5: { midi: 81, step: 6 },
 }
 
 const CHORD: Record<string, SongChord> = {
   C: { bass: 48, notes: [60, 64, 67] },
+  Dm: { bass: 50, notes: [62, 65, 69] },
+  D7: { bass: 50, notes: [62, 66, 69, 72] },
   F: { bass: 41, notes: [53, 57, 60] },
   G: { bass: 43, notes: [55, 59, 62] },
   G7: { bass: 43, notes: [55, 59, 62, 65] },
@@ -48,6 +51,7 @@ function buildSongPhrase(options: {
   songId: string
   phraseIdx: number
   title: string
+  section?: string
   meter: Meter
   bpm: number
   difficulty: Difficulty
@@ -103,7 +107,7 @@ function buildSongPhrase(options: {
   return {
     id: `${options.songId}-p${options.phraseIdx}`,
     title: options.title,
-    subtitle: `Line ${options.phraseIdx + 1} / 4`,
+    subtitle: options.section ?? `Line ${options.phraseIdx + 1}`,
     meter: options.meter,
     difficulty: options.difficulty,
     bpm: options.bpm,
@@ -160,7 +164,7 @@ export const SONG_THEME_META: Record<
   },
 }
 
-/** Curated public-domain songbook ordered easiest-first so new players score A/S right away. */
+/** Curated public-domain songbook ordered easiest-first as full 16-bar arrangements. */
 export const SONG_LIBRARY: SongDefinition[] = [
   {
     id: "ode-to-joy",
@@ -175,28 +179,52 @@ export const SONG_LIBRARY: SongDefinition[] = [
     defaultWish: "Enjoy my live Beethoven performance!",
     phrases: [
       buildSongPhrase({
-        songId: "ode-to-joy", phraseIdx: 0, title: "Ode to Joy · Theme 1",
+        songId: "ode-to-joy", phraseIdx: 0, title: "Ode to Joy · Theme A", section: "Theme A",
         meter: "4/4", bpm: 104, difficulty: "easy",
         bars: [[["E5", 12], ["E5", 12], ["F5", 12], ["G5", 12]], [["G5", 12], ["F5", 12], ["E5", 12], ["D5", 12]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "ode-to-joy", phraseIdx: 1, title: "Ode to Joy · Theme 2",
+        songId: "ode-to-joy", phraseIdx: 1, title: "Ode to Joy · Theme A", section: "Theme A",
         meter: "4/4", bpm: 104, difficulty: "easy",
         bars: [[["C5", 12], ["C5", 12], ["D5", 12], ["E5", 12]], [["E5", 18], ["D5", 6], ["D5", 24]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "ode-to-joy", phraseIdx: 2, title: "Ode to Joy · Theme 3",
+        songId: "ode-to-joy", phraseIdx: 2, title: "Ode to Joy · Theme A'", section: "Theme A'",
         meter: "4/4", bpm: 104, difficulty: "easy",
         bars: [[["E5", 12], ["E5", 12], ["F5", 12], ["G5", 12]], [["G5", 12], ["F5", 12], ["E5", 12], ["D5", 12]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "ode-to-joy", phraseIdx: 3, title: "Ode to Joy · Finale",
+        songId: "ode-to-joy", phraseIdx: 3, title: "Ode to Joy · Theme A'", section: "Theme A'",
         meter: "4/4", bpm: 104, difficulty: "easy",
         bars: [[["C5", 12], ["C5", 12], ["D5", 12], ["E5", 12]], [["D5", 18], ["C5", 6], ["C5", 24]]],
-        chords: [CHORD.C!, CHORD.C!],
+        chords: [CHORD.G7!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "ode-to-joy", phraseIdx: 4, title: "Ode to Joy · Bridge B", section: "Bridge B",
+        meter: "4/4", bpm: 104, difficulty: "easy",
+        bars: [[["D5", 12], ["D5", 12], ["E5", 12], ["C5", 12]], [["D5", 12], ["E5", 6], ["F5", 6], ["E5", 12], ["C5", 12]]],
+        chords: [CHORD.G!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "ode-to-joy", phraseIdx: 5, title: "Ode to Joy · Bridge B", section: "Bridge B",
+        meter: "4/4", bpm: 104, difficulty: "easy",
+        bars: [[["D5", 12], ["E5", 6], ["F5", 6], ["E5", 12], ["D5", 12]], [["C5", 12], ["D5", 12], ["G4", 24]]],
+        chords: [CHORD.G!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "ode-to-joy", phraseIdx: 6, title: "Ode to Joy · Finale", section: "Finale",
+        meter: "4/4", bpm: 104, difficulty: "easy",
+        bars: [[["E5", 12], ["E5", 12], ["F5", 12], ["G5", 12]], [["G5", 12], ["F5", 12], ["E5", 12], ["D5", 12]]],
+        chords: [CHORD.C!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "ode-to-joy", phraseIdx: 7, title: "Ode to Joy · Finale", section: "Finale",
+        meter: "4/4", bpm: 104, difficulty: "easy",
+        bars: [[["C5", 12], ["C5", 12], ["D5", 12], ["E5", 12]], [["D5", 18], ["C5", 6], ["C5", 24]]],
+        chords: [CHORD.G7!, CHORD.C!],
       }),
     ],
   },
@@ -213,25 +241,49 @@ export const SONG_LIBRARY: SongDefinition[] = [
     defaultWish: "Merry Christmas & happy holidays!",
     phrases: [
       buildSongPhrase({
-        songId: "jingle-bells", phraseIdx: 0, title: "Jingle Bells · Chorus 1",
+        songId: "jingle-bells", phraseIdx: 0, title: "Jingle Bells · Verse", section: "Verse",
+        meter: "4/4", bpm: 112, difficulty: "easy",
+        bars: [[["G4", 12], ["E5", 12], ["D5", 12], ["C5", 12]], [["G4", 24], ["R", 12], ["G4", 6], ["G4", 6]]],
+        chords: [CHORD.C!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "jingle-bells", phraseIdx: 1, title: "Jingle Bells · Verse", section: "Verse",
+        meter: "4/4", bpm: 112, difficulty: "easy",
+        bars: [[["G4", 12], ["E5", 12], ["D5", 12], ["C5", 12]], [["A4", 24], ["R", 12], ["A4", 12]]],
+        chords: [CHORD.C!, CHORD.F!],
+      }),
+      buildSongPhrase({
+        songId: "jingle-bells", phraseIdx: 2, title: "Jingle Bells · Verse", section: "Verse",
+        meter: "4/4", bpm: 112, difficulty: "easy",
+        bars: [[["A4", 12], ["F5", 12], ["E5", 12], ["D5", 12]], [["B4", 24], ["R", 12], ["G5", 12]]],
+        chords: [CHORD.F!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "jingle-bells", phraseIdx: 3, title: "Jingle Bells · Verse", section: "Verse",
+        meter: "4/4", bpm: 112, difficulty: "easy",
+        bars: [[["G5", 12], ["G5", 12], ["F5", 12], ["D5", 12]], [["E5", 24], ["R", 24]]],
+        chords: [CHORD.G7!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "jingle-bells", phraseIdx: 4, title: "Jingle Bells · Chorus", section: "Chorus",
         meter: "4/4", bpm: 112, difficulty: "easy",
         bars: [[["E5", 12], ["E5", 12], ["E5", 24]], [["E5", 12], ["E5", 12], ["E5", 24]]],
         chords: [CHORD.C!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "jingle-bells", phraseIdx: 1, title: "Jingle Bells · Chorus 2",
+        songId: "jingle-bells", phraseIdx: 5, title: "Jingle Bells · Chorus", section: "Chorus",
         meter: "4/4", bpm: 112, difficulty: "easy",
         bars: [[["E5", 12], ["G5", 12], ["C5", 18], ["D5", 6]], [["E5", 24], ["R", 12], ["R", 12]]],
         chords: [CHORD.C!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "jingle-bells", phraseIdx: 2, title: "Jingle Bells · Chorus 3",
+        songId: "jingle-bells", phraseIdx: 6, title: "Jingle Bells · Chorus", section: "Chorus",
         meter: "4/4", bpm: 112, difficulty: "easy",
         bars: [[["F5", 12], ["F5", 12], ["F5", 18], ["F5", 6]], [["F5", 12], ["E5", 12], ["E5", 12], ["E5", 6], ["E5", 6]]],
         chords: [CHORD.F!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "jingle-bells", phraseIdx: 3, title: "Jingle Bells · Finale",
+        songId: "jingle-bells", phraseIdx: 7, title: "Jingle Bells · Finale", section: "Finale",
         meter: "4/4", bpm: 112, difficulty: "easy",
         bars: [[["G5", 12], ["G5", 12], ["F5", 12], ["D5", 12]], [["C5", 24], ["R", 12], ["R", 12]]],
         chords: [CHORD.G7!, CHORD.C!],
@@ -246,33 +298,57 @@ export const SONG_LIBRARY: SongDefinition[] = [
     emoji: "🎂",
     theme: "birthday",
     meter: "3/4",
-    bpm: 96,
+    bpm: 100,
     difficulty: "easy",
     defaultWish: "Happy Birthday! Played this live for you!",
     phrases: [
       buildSongPhrase({
-        songId: "happy-birthday", phraseIdx: 0, title: "Happy Birthday · Line 1",
-        meter: "3/4", bpm: 96, difficulty: "easy",
+        songId: "happy-birthday", phraseIdx: 0, title: "Happy Birthday · Verse 1", section: "Verse 1",
+        meter: "3/4", bpm: 100, difficulty: "easy",
         bars: [[["G4", 9], ["G4", 3], ["A4", 12], ["G4", 12]], [["C5", 12], ["B4", 24]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "happy-birthday", phraseIdx: 1, title: "Happy Birthday · Line 2",
-        meter: "3/4", bpm: 96, difficulty: "easy",
+        songId: "happy-birthday", phraseIdx: 1, title: "Happy Birthday · Verse 1", section: "Verse 1",
+        meter: "3/4", bpm: 100, difficulty: "easy",
         bars: [[["G4", 9], ["G4", 3], ["A4", 12], ["G4", 12]], [["D5", 12], ["C5", 24]]],
         chords: [CHORD.G7!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "happy-birthday", phraseIdx: 2, title: "Happy Birthday · Line 3",
-        meter: "3/4", bpm: 96, difficulty: "easy",
+        songId: "happy-birthday", phraseIdx: 2, title: "Happy Birthday · Verse 1", section: "Verse 1",
+        meter: "3/4", bpm: 100, difficulty: "easy",
         bars: [[["G4", 9], ["G4", 3], ["G5", 12], ["E5", 12]], [["C5", 12], ["B4", 12], ["A4", 12]]],
         chords: [CHORD.F!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "happy-birthday", phraseIdx: 3, title: "Happy Birthday · Finale",
-        meter: "3/4", bpm: 96, difficulty: "easy",
+        songId: "happy-birthday", phraseIdx: 3, title: "Happy Birthday · Verse 1", section: "Verse 1",
+        meter: "3/4", bpm: 100, difficulty: "easy",
         bars: [[["F5", 9], ["F5", 3], ["E5", 12], ["C5", 12]], [["D5", 12], ["C5", 24]]],
         chords: [CHORD.F!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "happy-birthday", phraseIdx: 4, title: "Happy Birthday · Encore", section: "Encore",
+        meter: "3/4", bpm: 100, difficulty: "easy",
+        bars: [[["G4", 6], ["G4", 6], ["A4", 12], ["G4", 6], ["G4", 6]], [["C5", 12], ["B4", 12], ["G4", 12]]],
+        chords: [CHORD.C!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "happy-birthday", phraseIdx: 5, title: "Happy Birthday · Encore", section: "Encore",
+        meter: "3/4", bpm: 100, difficulty: "easy",
+        bars: [[["G4", 6], ["G4", 6], ["A4", 12], ["G4", 6], ["G4", 6]], [["D5", 12], ["C5", 12], ["E5", 12]]],
+        chords: [CHORD.G7!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "happy-birthday", phraseIdx: 6, title: "Happy Birthday · Encore", section: "Encore",
+        meter: "3/4", bpm: 100, difficulty: "easy",
+        bars: [[["G4", 9], ["G4", 3], ["G5", 12], ["E5", 6], ["D5", 6]], [["C5", 12], ["B4", 12], ["A4", 12]]],
+        chords: [CHORD.F!, CHORD.Dm!],
+      }),
+      buildSongPhrase({
+        songId: "happy-birthday", phraseIdx: 7, title: "Happy Birthday · Finale", section: "Finale",
+        meter: "3/4", bpm: 100, difficulty: "easy",
+        bars: [[["F5", 9], ["F5", 3], ["E5", 12], ["C5", 6], ["D5", 6]], [["D5", 12], ["C5", 24]]],
+        chords: [CHORD.G7!, CHORD.C!],
       }),
     ],
   },
@@ -289,28 +365,52 @@ export const SONG_LIBRARY: SongDefinition[] = [
     defaultWish: "Wishing you warmth & joyful holidays!",
     phrases: [
       buildSongPhrase({
-        songId: "we-wish-christmas", phraseIdx: 0, title: "Merry Christmas · 1",
+        songId: "we-wish-christmas", phraseIdx: 0, title: "Merry Christmas · Carol A", section: "Carol A",
         meter: "3/4", bpm: 108, difficulty: "medium",
         bars: [[["G4", 12], ["C5", 12], ["C5", 6], ["D5", 6]], [["C5", 6], ["B4", 6], ["A4", 12], ["A4", 12]]],
         chords: [CHORD.C!, CHORD.F!],
       }),
       buildSongPhrase({
-        songId: "we-wish-christmas", phraseIdx: 1, title: "Merry Christmas · 2",
+        songId: "we-wish-christmas", phraseIdx: 1, title: "Merry Christmas · Carol A", section: "Carol A",
         meter: "3/4", bpm: 108, difficulty: "medium",
         bars: [[["A4", 12], ["D5", 12], ["D5", 6], ["E5", 6]], [["D5", 6], ["C5", 6], ["B4", 12], ["G4", 12]]],
         chords: [CHORD.G7!, CHORD.C!],
       }),
       buildSongPhrase({
-        songId: "we-wish-christmas", phraseIdx: 2, title: "Merry Christmas · 3",
+        songId: "we-wish-christmas", phraseIdx: 2, title: "Merry Christmas · Carol A", section: "Carol A",
         meter: "3/4", bpm: 108, difficulty: "medium",
         bars: [[["G4", 12], ["E5", 12], ["E5", 6], ["F5", 6]], [["E5", 6], ["D5", 6], ["C5", 12], ["A4", 12]]],
         chords: [CHORD.Am!, CHORD.F!],
       }),
       buildSongPhrase({
-        songId: "we-wish-christmas", phraseIdx: 3, title: "Merry Christmas · Finale",
+        songId: "we-wish-christmas", phraseIdx: 3, title: "Merry Christmas · Carol A", section: "Carol A",
         meter: "3/4", bpm: 108, difficulty: "medium",
         bars: [[["G4", 6], ["G4", 6], ["A4", 12], ["D5", 12]], [["B4", 12], ["C5", 24]]],
         chords: [CHORD.G7!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "we-wish-christmas", phraseIdx: 4, title: "Merry Christmas · Chorus B", section: "Chorus B",
+        meter: "3/4", bpm: 108, difficulty: "medium",
+        bars: [[["G4", 12], ["C5", 12], ["C5", 12]], [["C5", 12], ["B4", 24]]],
+        chords: [CHORD.C!, CHORD.G!],
+      }),
+      buildSongPhrase({
+        songId: "we-wish-christmas", phraseIdx: 5, title: "Merry Christmas · Chorus B", section: "Chorus B",
+        meter: "3/4", bpm: 108, difficulty: "medium",
+        bars: [[["B4", 12], ["C5", 12], ["B4", 12]], [["A4", 12], ["G4", 24]]],
+        chords: [CHORD.D7!, CHORD.G!],
+      }),
+      buildSongPhrase({
+        songId: "we-wish-christmas", phraseIdx: 6, title: "Merry Christmas · Finale", section: "Finale",
+        meter: "3/4", bpm: 108, difficulty: "medium",
+        bars: [[["D5", 12], ["E5", 12], ["D5", 6], ["C5", 6]], [["G5", 12], ["G4", 12], ["G4", 6], ["G4", 6]]],
+        chords: [CHORD.G7!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "we-wish-christmas", phraseIdx: 7, title: "Merry Christmas · Finale", section: "Finale",
+        meter: "3/4", bpm: 108, difficulty: "medium",
+        bars: [[["A4", 12], ["D5", 12], ["B4", 12]], [["C5", 24], ["R", 12]]],
+        chords: [CHORD.F!, CHORD.C!],
       }),
     ],
   },
@@ -322,31 +422,55 @@ export const SONG_LIBRARY: SongDefinition[] = [
     emoji: "🎆",
     theme: "newyear",
     meter: "4/4",
-    bpm: 92,
+    bpm: 100,
     difficulty: "easy",
     defaultWish: "Cheers to unforgettable memories & a bright New Year!",
     phrases: [
       buildSongPhrase({
-        songId: "auld-lang-syne", phraseIdx: 0, title: "Auld Lang Syne · 1",
-        meter: "4/4", bpm: 92, difficulty: "easy",
+        songId: "auld-lang-syne", phraseIdx: 0, title: "Auld Lang Syne · Verse", section: "Verse",
+        meter: "4/4", bpm: 100, difficulty: "easy",
         bars: [[["G4", 12], ["C5", 18], ["C5", 6], ["C5", 12]], [["E5", 12], ["D5", 18], ["C5", 6], ["D5", 12]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "auld-lang-syne", phraseIdx: 1, title: "Auld Lang Syne · 2",
-        meter: "4/4", bpm: 92, difficulty: "easy",
+        songId: "auld-lang-syne", phraseIdx: 1, title: "Auld Lang Syne · Verse", section: "Verse",
+        meter: "4/4", bpm: 100, difficulty: "easy",
         bars: [[["E5", 6], ["D5", 6], ["C5", 18], ["C5", 6], ["E5", 12]], [["G5", 12], ["A5", 24], ["A5", 12]]],
         chords: [CHORD.C!, CHORD.F!],
       }),
       buildSongPhrase({
-        songId: "auld-lang-syne", phraseIdx: 2, title: "Auld Lang Syne · 3",
-        meter: "4/4", bpm: 92, difficulty: "easy",
+        songId: "auld-lang-syne", phraseIdx: 2, title: "Auld Lang Syne · Verse", section: "Verse",
+        meter: "4/4", bpm: 100, difficulty: "easy",
         bars: [[["G5", 18], ["E5", 6], ["E5", 12], ["C5", 12]], [["D5", 18], ["C5", 6], ["D5", 12], ["E5", 6], ["D5", 6]]],
         chords: [CHORD.C!, CHORD.G7!],
       }),
       buildSongPhrase({
-        songId: "auld-lang-syne", phraseIdx: 3, title: "Auld Lang Syne · Finale",
-        meter: "4/4", bpm: 92, difficulty: "easy",
+        songId: "auld-lang-syne", phraseIdx: 3, title: "Auld Lang Syne · Verse", section: "Verse",
+        meter: "4/4", bpm: 100, difficulty: "easy",
+        bars: [[["C5", 18], ["A4", 6], ["A4", 12], ["G4", 12]], [["C5", 24], ["R", 12], ["A5", 12]]],
+        chords: [CHORD.Am!, CHORD.C!],
+      }),
+      buildSongPhrase({
+        songId: "auld-lang-syne", phraseIdx: 4, title: "Auld Lang Syne · Chorus", section: "Chorus",
+        meter: "4/4", bpm: 100, difficulty: "easy",
+        bars: [[["G5", 18], ["E5", 6], ["E5", 12], ["C5", 12]], [["D5", 18], ["C5", 6], ["D5", 12], ["A5", 12]]],
+        chords: [CHORD.C!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "auld-lang-syne", phraseIdx: 5, title: "Auld Lang Syne · Chorus", section: "Chorus",
+        meter: "4/4", bpm: 100, difficulty: "easy",
+        bars: [[["G5", 18], ["E5", 6], ["E5", 12], ["G5", 12]], [["A5", 24], ["R", 12], ["A5", 12]]],
+        chords: [CHORD.C!, CHORD.F!],
+      }),
+      buildSongPhrase({
+        songId: "auld-lang-syne", phraseIdx: 6, title: "Auld Lang Syne · Finale", section: "Finale",
+        meter: "4/4", bpm: 100, difficulty: "easy",
+        bars: [[["G5", 18], ["E5", 6], ["E5", 12], ["C5", 12]], [["D5", 18], ["C5", 6], ["D5", 12], ["E5", 6], ["D5", 6]]],
+        chords: [CHORD.C!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "auld-lang-syne", phraseIdx: 7, title: "Auld Lang Syne · Finale", section: "Finale",
+        meter: "4/4", bpm: 100, difficulty: "easy",
         bars: [[["C5", 18], ["A4", 6], ["A4", 12], ["G4", 12]], [["C5", 24], ["R", 12], ["R", 12]]],
         chords: [CHORD.Am!, CHORD.C!],
       }),
@@ -365,27 +489,51 @@ export const SONG_LIBRARY: SongDefinition[] = [
     defaultWish: "A timeless 6/8 melody performed live on Glisso!",
     phrases: [
       buildSongPhrase({
-        songId: "greensleeves", phraseIdx: 0, title: "Greensleeves · 1",
+        songId: "greensleeves", phraseIdx: 0, title: "Greensleeves · Verse A", section: "Verse A",
         meter: "6/8", bpm: 64, difficulty: "medium",
         bars: [[["A4", 6], ["C5", 12], ["D5", 6], ["E5", 9], ["F5", 3]], [["E5", 6], ["D5", 12], ["B4", 6], ["G4", 9], ["A4", 3]]],
         chords: [CHORD.Am!, CHORD.G!],
       }),
       buildSongPhrase({
-        songId: "greensleeves", phraseIdx: 1, title: "Greensleeves · 2",
+        songId: "greensleeves", phraseIdx: 1, title: "Greensleeves · Verse A", section: "Verse A",
         meter: "6/8", bpm: 64, difficulty: "medium",
         bars: [[["B4", 6], ["C5", 12], ["A4", 6], ["A4", 9], ["G#4", 3]], [["A4", 6], ["B4", 12], ["G#4", 6], ["E4", 12]]],
         chords: [CHORD.F!, CHORD.E7!],
       }),
       buildSongPhrase({
-        songId: "greensleeves", phraseIdx: 2, title: "Greensleeves · 3",
+        songId: "greensleeves", phraseIdx: 2, title: "Greensleeves · Verse A", section: "Verse A",
         meter: "6/8", bpm: 64, difficulty: "medium",
         bars: [[["A4", 6], ["C5", 12], ["D5", 6], ["E5", 9], ["F5", 3]], [["E5", 6], ["D5", 12], ["B4", 6], ["G4", 9], ["A4", 3]]],
         chords: [CHORD.Am!, CHORD.G!],
       }),
       buildSongPhrase({
-        songId: "greensleeves", phraseIdx: 3, title: "Greensleeves · Finale",
+        songId: "greensleeves", phraseIdx: 3, title: "Greensleeves · Verse A", section: "Verse A",
         meter: "6/8", bpm: 64, difficulty: "medium",
-        bars: [[["B4", 6], ["C5", 6], ["B4", 6], ["A4", 6], ["G#4", 6], ["F#4", 6]], [["G#4", 12], ["A4", 24]]],
+        bars: [[["B4", 6], ["C5", 6], ["B4", 6], ["A4", 6], ["G#4", 6], ["F#4", 6]], [["G#4", 12], ["A4", 18], ["R", 6]]],
+        chords: [CHORD.E7!, CHORD.Am!],
+      }),
+      buildSongPhrase({
+        songId: "greensleeves", phraseIdx: 4, title: "Greensleeves · Chorus B", section: "Chorus B",
+        meter: "6/8", bpm: 64, difficulty: "medium",
+        bars: [[["G5", 18], ["G5", 9], ["F#5", 3], ["E5", 6]], [["D5", 12], ["B4", 6], ["G4", 9], ["A4", 3], ["B4", 6]]],
+        chords: [CHORD.C!, CHORD.G!],
+      }),
+      buildSongPhrase({
+        songId: "greensleeves", phraseIdx: 5, title: "Greensleeves · Chorus B", section: "Chorus B",
+        meter: "6/8", bpm: 64, difficulty: "medium",
+        bars: [[["C5", 12], ["A4", 6], ["A4", 9], ["G#4", 3], ["A4", 6]], [["B4", 12], ["G#4", 6], ["E4", 18]]],
+        chords: [CHORD.Am!, CHORD.E7!],
+      }),
+      buildSongPhrase({
+        songId: "greensleeves", phraseIdx: 6, title: "Greensleeves · Finale", section: "Finale",
+        meter: "6/8", bpm: 64, difficulty: "medium",
+        bars: [[["G5", 18], ["G5", 9], ["F#5", 3], ["E5", 6]], [["D5", 12], ["B4", 6], ["G4", 9], ["A4", 3], ["B4", 6]]],
+        chords: [CHORD.C!, CHORD.G!],
+      }),
+      buildSongPhrase({
+        songId: "greensleeves", phraseIdx: 7, title: "Greensleeves · Finale", section: "Finale",
+        meter: "6/8", bpm: 64, difficulty: "medium",
+        bars: [[["C5", 6], ["B4", 6], ["A4", 6], ["G#4", 6], ["F#4", 6], ["G#4", 6]], [["A4", 18], ["A4", 18]]],
         chords: [CHORD.E7!, CHORD.Am!],
       }),
     ],
@@ -403,25 +551,49 @@ export const SONG_LIBRARY: SongDefinition[] = [
     defaultWish: "Think you can beat my Für Elise accuracy?",
     phrases: [
       buildSongPhrase({
-        songId: "fur-elise", phraseIdx: 0, title: "Für Elise · Theme 1",
+        songId: "fur-elise", phraseIdx: 0, title: "Für Elise · Theme A", section: "Theme A",
         meter: "3/4", bpm: 102, difficulty: "hard",
         bars: [[["E5", 6], ["D#5", 6], ["E5", 6], ["D#5", 6], ["E5", 6], ["B4", 6]], [["D5", 6], ["C5", 6], ["A4", 12], ["R", 6], ["C4", 6]]],
         chords: [CHORD.Am!, CHORD.Am!],
       }),
       buildSongPhrase({
-        songId: "fur-elise", phraseIdx: 1, title: "Für Elise · Theme 2",
+        songId: "fur-elise", phraseIdx: 1, title: "Für Elise · Theme A", section: "Theme A",
         meter: "3/4", bpm: 102, difficulty: "hard",
         bars: [[["E4", 6], ["A4", 6], ["B4", 12], ["R", 6], ["E4", 6]], [["G#4", 6], ["B4", 6], ["C5", 12], ["R", 6], ["E4", 6]]],
         chords: [CHORD.E7!, CHORD.Am!],
       }),
       buildSongPhrase({
-        songId: "fur-elise", phraseIdx: 2, title: "Für Elise · Theme 3",
+        songId: "fur-elise", phraseIdx: 2, title: "Für Elise · Theme A'", section: "Theme A'",
         meter: "3/4", bpm: 102, difficulty: "hard",
         bars: [[["E5", 6], ["D#5", 6], ["E5", 6], ["D#5", 6], ["E5", 6], ["B4", 6]], [["D5", 6], ["C5", 6], ["A4", 12], ["R", 6], ["C4", 6]]],
         chords: [CHORD.Am!, CHORD.Am!],
       }),
       buildSongPhrase({
-        songId: "fur-elise", phraseIdx: 3, title: "Für Elise · Finale",
+        songId: "fur-elise", phraseIdx: 3, title: "Für Elise · Theme A'", section: "Theme A'",
+        meter: "3/4", bpm: 102, difficulty: "hard",
+        bars: [[["E4", 6], ["A4", 6], ["B4", 12], ["R", 6], ["E4", 6]], [["C5", 6], ["B4", 6], ["A4", 12], ["B4", 6], ["C5", 6]]],
+        chords: [CHORD.E7!, CHORD.Am!],
+      }),
+      buildSongPhrase({
+        songId: "fur-elise", phraseIdx: 4, title: "Für Elise · Bridge B", section: "Bridge B",
+        meter: "3/4", bpm: 102, difficulty: "hard",
+        bars: [[["D5", 6], ["E5", 12], ["G4", 6], ["F5", 6], ["E5", 6]], [["D5", 12], ["F4", 6], ["E5", 6], ["D5", 6], ["C5", 6]]],
+        chords: [CHORD.C!, CHORD.G7!],
+      }),
+      buildSongPhrase({
+        songId: "fur-elise", phraseIdx: 5, title: "Für Elise · Bridge B", section: "Bridge B",
+        meter: "3/4", bpm: 102, difficulty: "hard",
+        bars: [[["E4", 6], ["D5", 6], ["C5", 6], ["B4", 12], ["E4", 6]], [["E5", 6], ["E4", 6], ["E5", 6], ["D#5", 6], ["E5", 6], ["D#5", 6]]],
+        chords: [CHORD.Am!, CHORD.E7!],
+      }),
+      buildSongPhrase({
+        songId: "fur-elise", phraseIdx: 6, title: "Für Elise · Finale", section: "Finale",
+        meter: "3/4", bpm: 102, difficulty: "hard",
+        bars: [[["E5", 6], ["D#5", 6], ["E5", 6], ["D#5", 6], ["E5", 6], ["B4", 6]], [["D5", 6], ["C5", 6], ["A4", 12], ["R", 6], ["C4", 6]]],
+        chords: [CHORD.Am!, CHORD.Am!],
+      }),
+      buildSongPhrase({
+        songId: "fur-elise", phraseIdx: 7, title: "Für Elise · Finale", section: "Finale",
         meter: "3/4", bpm: 102, difficulty: "hard",
         bars: [[["E4", 6], ["A4", 6], ["B4", 12], ["R", 6], ["E4", 6]], [["C5", 6], ["B4", 6], ["A4", 24]]],
         chords: [CHORD.E7!, CHORD.Am!],
@@ -435,7 +607,14 @@ export function getSongById(id: string): SongDefinition | undefined {
   return SONG_LIBRARY.find((song) => song.id === id)
 }
 
-/** Flattens a 4-phrase song into one continuous 8-bar scrolling RhythmPattern with zero page-flip gaps. */
+/** Estimates total playback duration of a song in whole seconds (excluding count-in). */
+export function estimateSongDurationSec(song: SongDefinition): number {
+  const spec = getMeterSpec(song.meter)
+  const totalTicks = song.phrases.reduce((sum, p) => sum + p.totalTicks, 0)
+  return Math.round((totalTicks / spec.ticksPerBpmUnit) * (60 / song.bpm))
+}
+
+/** Flattens a multi-phrase song into one continuous scrolling RhythmPattern with zero page-flip gaps. */
 export function buildFullSongPattern(song: SongDefinition): RhythmPattern {
   const spec = getMeterSpec(song.meter)
   const events: RhythmEvent[] = []
@@ -463,7 +642,7 @@ export function buildFullSongPattern(song: SongDefinition): RhythmPattern {
   return {
     id: `${song.id}-full`,
     title: song.title,
-    subtitle: `${song.composer} · 8 Bars`,
+    subtitle: `${song.composer} · ${barOffset} Bars`,
     meter: song.meter,
     difficulty: song.difficulty,
     bpm: song.bpm,

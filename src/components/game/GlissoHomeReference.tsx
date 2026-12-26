@@ -7,7 +7,7 @@ const PLAY_MODES = [
     name: "Songs",
     badge: "Default · 7 Classics",
     description:
-      "Play continuous 8-bar public-domain melodies on a 60fps scrolling staff. Finish any song to send a playable Musical Greeting Card (#card=) with your recorded timing.",
+      "Play continuous 16-bar public-domain melodies on a 60fps scrolling staff. Finish any song to send a playable Musical Greeting Card (#card=) with your recorded timing.",
     skill: "Melodic phrasing, sight reading, shareable cards",
   },
   {
@@ -166,7 +166,7 @@ const SONGBOOK_ROWS = [
     title: "Happy Birthday to You",
     composer: "Traditional (Public Domain)",
     meter: "3/4",
-    bpm: "96",
+    bpm: "100",
     difficulty: "Easy",
     focus: "Waltz feel with dotted pickup",
   },
@@ -182,7 +182,7 @@ const SONGBOOK_ROWS = [
     title: "Auld Lang Syne",
     composer: "Robert Burns / Scottish Folk",
     meter: "4/4",
-    bpm: "92",
+    bpm: "100",
     difficulty: "Easy",
     focus: "Dotted quarter-to-eighth lilt",
   },
@@ -457,7 +457,7 @@ export function GlissoHomeReference(_props: Record<string, never>) {
                 Playable Public-Domain Songbook (7 Classics)
               </h2>
               <p className="mt-2 text-xs leading-6 text-[#12141A]/65">
-                Every song plays as one unbroken 8-bar scrolling track ordered
+                Every song plays as one unbroken 16-bar scrolling track ordered
                 from beginner-friendly quarter-note themes up to Beethoven&apos;s{" "}
                 <em>Für Elise</em>.
               </p>

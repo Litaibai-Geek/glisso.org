@@ -74,7 +74,7 @@ import {
   downloadCanvasPng,
   renderDailyPosterCanvas,
 } from "./shareCardCanvas"
-import { SONG_LIBRARY, buildFullSongPattern, getSongById } from "./songLibrary"
+import { SONG_LIBRARY, buildFullSongPattern, estimateSongDurationSec, getSongById } from "./songLibrary"
 import { SongGreetingCardView } from "./SongGreetingCardView"
 import type { StageEffectsHandle } from "./StageEffectsCanvas"
 import {
@@ -290,6 +290,19 @@ export function GlissoRhythmGame() {
     (phase === "playing" || phase === "demo") &&
     (mode === "songs" || !profile.blindCursor)
   isScrollingActiveRef.current = useScrollingStaff
+
+  const currentBarNum =
+    mode === "songs" && currentPattern && activeBeat !== null
+      ? Math.min(currentPattern.bars, Math.floor(activeBeat / getMeterSpec(currentPattern.meter).pulsesPerBar) + 1)
+      : 1
+  const songSectionLabel =
+    mode === "songs" && selectedSong
+      ? (selectedSong.phrases[Math.min(selectedSong.phrases.length - 1, Math.floor((currentBarNum - 1) / 2))]?.subtitle ?? "")
+      : ""
+  const songProgressPct =
+    mode === "songs" && currentPattern && activeBeat !== null
+      ? Math.min(100, Math.round(((activeBeat + 1) / currentPattern.totalBeats) * 100))
+      : 0
 
   phaseRef.current = phase
   tabRef.current = tab
@@ -1910,7 +1923,7 @@ export function GlissoRhythmGame() {
               {selectedSong.emoji} {selectedSong.title}
             </h2>
             <p className="mt-1 text-[11px] tracking-[0.12em] text-[#F4F5F6]/55 uppercase tabular-nums">
-              {selectedSong.meter} · {selectedSong.bpm} BPM · {selectedSong.composer}
+              {selectedSong.meter} · {selectedSong.bpm} BPM · {selectedSong.phrases.length * 2} Bars (~{estimateSongDurationSec(selectedSong)}s) · {selectedSong.composer}
             </p>
           </div>
 
@@ -2108,7 +2121,7 @@ export function GlissoRhythmGame() {
       {tab === "play" && (phase === "demo" || phase === "playing" || phase === "result") && currentPattern && (
         <div className="my-auto flex flex-col gap-2.5">
           {/* Compact Arcade HUD Bar */}
-          <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs">
+          <div className="relative mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-white">
                 {mode === "daily"
@@ -2124,6 +2137,11 @@ export function GlissoRhythmGame() {
               <span className="font-mono text-[#FF6B6B]">
                 {currentPattern.bpm} BPM · {currentPattern.meter}
               </span>
+              {mode === "songs" && selectedSong && (
+                <span className="border border-white/15 bg-[#12141A] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.12em] text-[#F4F5F6]/85 uppercase tabular-nums">
+                  BAR {currentBarNum}/{currentPattern.bars}{songSectionLabel ? ` · ${songSectionLabel}` : ""}
+                </span>
+              )}
               {mode === "endless" && (
                 <span className="text-sm" aria-label={`${endless.hearts} hearts remaining`}>
                   {Array.from({ length: ENDLESS_MAX_HEARTS }, (_, i) => (
@@ -2166,6 +2184,14 @@ export function GlissoRhythmGame() {
                 {liveAccuracy !== null ? `${liveAccuracy}%` : "—"}
               </span>
             </div>
+            {mode === "songs" && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-white/10" aria-hidden="true">
+                <div
+                  className="h-full bg-[#FF6B6B] transition-[width] duration-150"
+                  style={{ width: `${songProgressPct}%` }}
+                />
+              </div>
+            )}
           </div>
 
           <div className="mx-auto w-full max-w-4xl">

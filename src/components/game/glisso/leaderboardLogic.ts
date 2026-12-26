@@ -77,7 +77,7 @@ const PLAYER_TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/u
 
 const MAX_SCORES: Record<LeaderboardBoard, number> = {
   daily: 60000,
-  song: 40000,
+  song: 80000,
   endless: 250000,
   tempo: 100,
 }

@@ -18,7 +18,7 @@ const KEY_FACTS = [
   },
   {
     value: "7 Classics",
-    label: "Public-domain songs arranged as continuous 8-bar scrolling tracks",
+    label: "Public-domain songs arranged as full 16-bar scrolling tracks",
   },
   {
     value: "4/4 · 3/4 · 6/8",
