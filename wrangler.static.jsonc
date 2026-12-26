@@ -1,0 +1,31 @@
+{
+  // Static assets stay on edge CDN; Worker handles only /api/leaderboard/* backed by D1.
+  // Before deploying to production:
+  //   1. wrangler d1 create glisso-leaderboard
+  //   2. Replace YOUR_D1_DATABASE_ID below with the returned database_id
+  //   3. npm run db:init:remote && npm run deploy:cloudflare
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "glisso-org",
+  "main": "./workers/leaderboard.ts",
+  "compatibility_date": "2026-10-26",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "force-trailing-slash"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "glisso-leaderboard",
+      "database_id": "8cddb121-baf1-4b16-92cb-f29f56e9340d"
+    }
+  ]
+}

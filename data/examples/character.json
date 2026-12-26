@@ -1,0 +1,27 @@
+{
+  "kind": "character",
+  "slug": "sample-character",
+  "locale": "en",
+  "gameVersion": "REPLACE_WITH_GAME_VERSION",
+  "lastVerified": "2026-10-28",
+  "reviewStatus": "draft",
+  "sources": [
+    {
+      "title": "REPLACE: official or documented source",
+      "url": "https://example.org/source"
+    }
+  ],
+  "character": {
+    "name": "REPLACE: Character name",
+    "role": "REPLACE: Role",
+    "abilities": [
+      {
+        "name": "REPLACE: Skill",
+        "description": "REPLACE: Verified skill description"
+      }
+    ],
+    "unlockMethods": [
+      "REPLACE: Confirmed unlock requirements"
+    ]
+  }
+}

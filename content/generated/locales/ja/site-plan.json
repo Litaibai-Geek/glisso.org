@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "ja", "topic": "あなたのテーマ", "description": "独立したガイドとリファレンス情報。", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "はじめに", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "はじめに", "purpose": "公開前に記事とカテゴリーページを確認するためのテストコンテンツです。", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "設定可能なコンテンツサイト", "title": "サイトをカスタマイズできます", "description": "コンテンツ計画と確認済みの記事を追加して、最初のガイドを公開しましょう。", "primaryCta": { "label": "コンテンツガイドを読む", "href": "/editorial-policy/" } }] }
+}

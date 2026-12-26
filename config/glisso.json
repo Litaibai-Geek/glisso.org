@@ -1,0 +1,46 @@
+{
+  "site": {
+    "name": "Glisso",
+    "domain": "glisso.org",
+    "description": "Play Glisso free in your browser — a daily rhythm sight reading game featuring a shared UTC-seeded Daily 5 challenge, Web Audio metronome count-in, millisecond timing feedback, and unlimited BPM practice.",
+    "contactEmail": "hello@glisso.org"
+  },
+  "game": {
+    "name": "Glisso",
+    "genre": "mini-game",
+    "status": "released",
+    "platforms": [
+      "Web",
+      "Mobile",
+      "Chromebook"
+    ]
+  },
+  "play": {
+    "mode": "component",
+    "componentKey": "glisso-rhythm",
+    "aspectRatio": "16/9",
+    "controls": [
+      {
+        "key": "Space / Enter",
+        "action": "Tap each note or beat in time during playback"
+      },
+      {
+        "key": "Click / Tap",
+        "action": "Tap anywhere on the rhythm pad (desktop or mobile)"
+      },
+      {
+        "key": "Count-in",
+        "action": "Listen and watch the 1-2-3-4 metronome beats before bar 1"
+      }
+    ],
+    "tips": [
+      "Subdivide silently in eighth or sixteenth notes during the 4-beat count-in so rests and dotted rhythms lock into place.",
+      "Glisso daily uses a shared UTC seed so every player worldwide sight-reads the exact same 5 rhythm patterns each day.",
+      "Switch to Unlimited Practice to drill 70–140 BPM across Easy, Medium, and Hard difficulty tiers."
+    ],
+    "disclaimer": "Glisso is an independent rhythm sight reading practice tool and browser mini-game built entirely with original code and synthesized Web Audio. No third-party website code, recordings, or assets are copied or used."
+  },
+  "locales": [
+    "en"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "codes",
+  "slug": "sample-codes",
+  "locale": "en",
+  "gameVersion": "REPLACE_WITH_GAME_VERSION",
+  "lastVerified": "2026-10-28",
+  "reviewStatus": "draft",
+  "sources": [
+    {
+      "title": "REPLACE: official or documented source",
+      "url": "https://example.org/source"
+    }
+  ],
+  "codes": [
+    {
+      "code": "EXAMPLE-NOT-VALID",
+      "reward": "REPLACE: Reward",
+      "status": "unverified",
+      "lastChecked": "2026-10-28"
+    }
+  ]
+}

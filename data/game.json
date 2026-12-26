@@ -1,0 +1,23 @@
+{
+  "name": "Glisso",
+  "genre": "mini-game",
+  "status": "released",
+  "platforms": [
+    "Web",
+    "Mobile",
+    "Chromebook"
+  ],
+  "verified": true,
+  "reviewStatus": "reviewed",
+  "lastVerified": "2026-12-26",
+  "sources": [
+    {
+      "title": "Musictheory.net — Note Duration",
+      "url": "https://www.musictheory.net/lessons/02"
+    },
+    {
+      "title": "MDN Web Docs — Web Audio API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"
+    }
+  ]
+}

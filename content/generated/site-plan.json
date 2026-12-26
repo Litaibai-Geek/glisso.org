@@ -1,0 +1,156 @@
+{
+  "site": {
+    "name": "Glisso",
+    "locale": "en",
+    "topic": "Glisso",
+    "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback.",
+    "siteUrl": "https://glisso.org",
+    "generatedAt": "2026-12-26T04:29:59.756Z",
+    "contactEmail": "hello@glisso.org",
+    "seoTitle": "Glisso - Daily Rhythm Sight Reading Game | Play Free Online",
+    "seoDescription": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback."
+  },
+  "navigation": [
+    {
+      "label": "How to Play",
+      "href": "/how-to-play/",
+      "pinned": true
+    },
+    {
+      "label": "Tips & Strategy",
+      "href": "/tips/",
+      "pinned": true
+    }
+  ],
+  "sections": [
+    {
+      "slug": "how-to-play",
+      "translationKey": "how-to-play",
+      "label": "How to Play",
+      "purpose": "Rules, 6 play modes, timing windows, controls, and Bluetooth audio latency calibration for Glisso.",
+      "status": "published",
+      "seoTitle": "How to Play Glisso | 6 Modes, Timing Windows & Calibration",
+      "seoDescription": "Learn how to play Glisso Songs, Daily Jam, Endless, Echo Jam, Blind Tempo Test, and Practice — plus Standard vs Pro Strict timing and Bluetooth calibration."
+    },
+    {
+      "slug": "tips",
+      "translationKey": "tips",
+      "label": "Tips & Strategy",
+      "purpose": "Practical sight-reading drills, 4/4·3/4·6/8 counting guides, and Blind Tempo Test coaching for higher accuracy.",
+      "status": "published",
+      "seoTitle": "Rhythm Sight Reading Tips, Time Signatures & Tempo Drills | Glisso",
+      "seoDescription": "Improve your Glisso accuracy with subdivision counting, 4/4 vs 3/4 vs 6/8 guides, rushing/dragging fixes, and 70–140 BPM practice routines."
+    },
+    {
+      "slug": "updates",
+      "translationKey": "updates",
+      "label": "Updates",
+      "purpose": "Patch notes and new challenges",
+      "status": "draft",
+      "seoTitle": "Updates | Glisso",
+      "seoDescription": "Patch notes and new challenges"
+    }
+  ],
+  "homepage": {
+    "modules": [
+      {
+        "type": "game-stage",
+        "title": "Glisso",
+        "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback.",
+        "stageMode": "component",
+        "componentKey": "glisso-rhythm",
+        "aspectRatio": "16/9",
+        "controls": [
+          {
+            "key": "Space / Enter",
+            "action": "Tap each note right as it crosses the fixed golden hit-line"
+          },
+          {
+            "key": "Click / Tap",
+            "action": "Tap the rhythm pad or staff (hold sustained notes in Hold Mode)"
+          },
+          {
+            "key": "Count-in",
+            "action": "Watch and hear the Web Audio metronome as bar 1 scrolls smoothly in"
+          },
+          {
+            "key": "Studio",
+            "action": "Toggle Standard / Pro Strict windows, sound kits, and Bluetooth audio offset"
+          }
+        ],
+        "tips": [
+          "Look about one beat ahead of the fixed golden hit-line so dotted rhythms, ties, and rests never surprise you.",
+          "First time here? Start with Ode to Joy (4/4, 104 BPM) in Songs, then share a playable Musical Greeting Card (#card=) or take the UTC Daily Jam.",
+          "On Bluetooth headphones? Run the 5-second Studio audio offset calibration so wireless delay never pushes clean taps late.",
+          "Use the 16-beat Blind Tempo Test to see whether you naturally rush or drag when the metronome drops out."
+        ],
+        "disclaimer": "Glisso is an independent rhythm sight reading practice tool and browser mini-game built entirely with original code and synthesized Web Audio. No third-party website code, recordings, or assets are copied or used."
+      },
+      {
+        "type": "featured",
+        "title": "Sight-Reading Guides & Calibration",
+        "description": "Practical walkthroughs covering every Glisso game mode, time signatures, internal tempo drills, and wireless headphone calibration.",
+        "slugs": [
+          "how-to-play-glisso-daily",
+          "rhythm-sight-reading-tips",
+          "time-signatures-4-4-3-4-6-8-guide",
+          "fix-rushing-and-dragging-tempo-drills",
+          "bluetooth-audio-latency-calibration-guide"
+        ],
+        "limit": 6
+      },
+      {
+        "type": "faq",
+        "title": "Frequently Asked Questions",
+        "faqItems": [
+          {
+            "question": "What is Glisso?",
+            "answer": "Glisso is a free, browser-based daily rhythm game and rhythm sight reading trainer featuring a 60fps horizontal scrolling 5-line SVG staff with a fixed golden hit-line. Play 7 classic public-domain songs, the global UTC Daily Jam, Endless, Echo Jam, the 16-beat Blind Tempo Test, and Unlimited Practice from 70 to 140 BPM.",
+            "href": "/how-to-play/how-to-play-glisso-daily/",
+            "linkLabel": "Read the complete How to Play guide →"
+          },
+          {
+            "question": "How does Glisso daily work?",
+            "answer": "Daily Jam generates five progressively harder sight-reading stages from a deterministic UTC date seed so every player worldwide sees the exact same patterns each UTC day (resetting at 00:00 UTC). Completed days stay in your 7-day Archive, and you can share a 1200×675 PNG poster, emoji scorecard, or Ghost Duel (#duel=) link."
+          },
+          {
+            "question": "Which classic songs can I play and share as greeting cards?",
+            "answer": "Glisso includes 7 public-domain classics arranged as unbroken 8-bar scrolling tracks: Ode to Joy, Jingle Bells, Happy Birthday to You, We Wish You a Merry Christmas, Auld Lang Syne, Greensleeves, and Für Elise. After finishing any song, add a personal note to generate a playable Musical Greeting Card link (#card=)."
+          },
+          {
+            "question": "How are Standard and Pro Strict timing windows judged?",
+            "answer": "Timing is measured directly against the Web Audio clock with a 75ms double-bounce guard and 0.5× stray-tap weight. Standard (default) grades Bullseye within ±18ms, Perfect within ±70ms, Good within ±135ms, and Early/Late up to ±210ms. Pro Strict tightens those windows to ±12ms / ±42ms / ±88ms / ±165ms.",
+            "href": "/how-to-play/how-to-play-glisso-daily/",
+            "linkLabel": "See the full timing & grade table →"
+          },
+          {
+            "question": "Does Glisso support 3/4, 6/8, triplets, and ties?",
+            "answer": "Yes. Glisso runs on an exact 12-tick-per-quarter-note engine supporting 4/4, 3/4, and compound 6/8 time signatures, eighth-note triplets, dotted rhythms, tied sustain notes, ledger lines, and sharp/flat accidentals.",
+            "href": "/tips/time-signatures-4-4-3-4-6-8-guide/",
+            "linkLabel": "Read the 4/4, 3/4 & 6/8 guide →"
+          },
+          {
+            "question": "How do I find out if I am rushing or dragging?",
+            "answer": "Open the Tempo tab to run the 16-beat Blind Tempo Test: play 8 guided clicks followed by 8 silent beats. Glisso reports your BPM drift and millisecond bias so you can immediately see whether you rush, drag, or stay locked in the pocket.",
+            "href": "/tips/fix-rushing-and-dragging-tempo-drills/",
+            "linkLabel": "Read rushing & dragging drills →"
+          },
+          {
+            "question": "Why do my taps feel late on Bluetooth headphones?",
+            "answer": "Bluetooth earbuds typically add 120–250ms of wireless playback delay after the browser schedules each click. Open Studio and run the 5-second audio offset calibration (-250ms to +250ms) to align visual scrolling and sound automatically.",
+            "href": "/how-to-play/bluetooth-audio-latency-calibration-guide/",
+            "linkLabel": "Open the calibration guide →"
+          },
+          {
+            "question": "Is Glisso free, private, and independent?",
+            "answer": "Yes. Glisso requires zero sign-up, zero downloads, and zero microphone permissions. All sound is synthesized locally with the Web Audio API, progress stays in your browser's localStorage, and no third-party website code, copyrighted sheet music, or external recordings are used."
+          }
+        ]
+      },
+      {
+        "type": "game-hubs",
+        "title": "Explore Rhythm Guides"
+      }
+    ]
+  }
+}

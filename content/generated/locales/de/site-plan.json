@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "de", "topic": "Ihr Thema", "description": "Unabhängige Leitfäden und Referenzinformationen.", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "Erste Schritte", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "Erste Schritte", "purpose": "Testinhalt zum Prüfen von Bereichs- und Artikelseiten vor der Veröffentlichung.", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "Inhaltsseite zum Konfigurieren", "title": "Ihre Website ist bereit zur Anpassung", "description": "Fügen Sie einen Inhaltsplan und geprüfte Artikel hinzu, um Ihre ersten Leitfäden zu veröffentlichen.", "primaryCta": { "label": "Inhaltsleitfaden lesen", "href": "/editorial-policy/" } }] }
+}

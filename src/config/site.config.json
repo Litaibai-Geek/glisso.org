@@ -1,0 +1,202 @@
+{
+  "site": {
+    "name": "Glisso",
+    "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback.",
+    "cookieKey": "glisso_org",
+    "url": "https://glisso.org",
+    "contactEmail": "hello@glisso.org"
+  },
+  "publishing": {
+    "enabled": true
+  },
+  "i18n": {
+    "locales": [
+      "en"
+    ],
+    "indexedLocales": [
+      "en"
+    ],
+    "defaultLocale": "en",
+    "localePrefix": "as-needed"
+  },
+  "brand": {
+    "logo": "/logo.png",
+    "favicon": "/favicon.ico",
+    "primaryColor": "#FF6B6B",
+    "primaryHoverColor": "#E5484D",
+    "primaryTextColor": "#E5484D"
+  },
+  "seo": {
+    "home": {
+      "title": "Glisso - Daily Rhythm Sight Reading Game | Play Free Online",
+      "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback."
+    },
+    "about": {
+      "title": "About Glisso | Independent Rhythm Sight Reading Game",
+      "description": "Learn how Glisso delivers a fast, browser-based daily rhythm game and sight reading trainer built with original code and synthesized Web Audio."
+    },
+    "contact": {
+      "title": "Contact Glisso | Feedback & Corrections",
+      "description": "Reach the Glisso team at hello@glisso.org for bug reports, timing calibration feedback, or sight-reading guide suggestions."
+    },
+    "privacy": {
+      "title": "Privacy Policy | Glisso",
+      "description": "How Glisso handles local browser storage, privacy choices, optional analytics consent, and future advertising controls."
+    },
+    "editorialPolicy": {
+      "title": "Editorial Policy | Glisso",
+      "description": "Our independence statement, original-code guarantee, music notation references, and corrections process for Glisso guides."
+    },
+    "socialImage": "/social-cover.jpg"
+  },
+  "localized": {
+    "en": {
+      "seo": {
+        "home": {
+          "title": "Glisso - Daily Rhythm Sight Reading Game | Play Free Online",
+          "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback."
+        },
+        "about": {
+          "title": "About Glisso | Independent Rhythm Sight Reading Game",
+          "description": "Learn how Glisso delivers a fast, browser-based daily rhythm game and sight reading trainer built with original code and synthesized Web Audio."
+        },
+        "contact": {
+          "title": "Contact Glisso | Feedback & Corrections",
+          "description": "Reach the Glisso team at hello@glisso.org for bug reports, timing calibration feedback, or sight-reading guide suggestions."
+        },
+        "privacy": {
+          "title": "Privacy Policy | Glisso",
+          "description": "How Glisso handles local browser storage, privacy choices, optional analytics consent, and future advertising controls."
+        },
+        "editorialPolicy": {
+          "title": "Editorial Policy | Glisso",
+          "description": "Our independence statement, original-code guarantee, music notation references, and corrections process for Glisso guides."
+        }
+      },
+      "navigation": {
+        "label": "Guides",
+        "items": [
+          {
+            "label": "How to Play",
+            "href": "/how-to-play/"
+          },
+          {
+            "label": "Tips & Strategy",
+            "href": "/tips/"
+          }
+        ]
+      },
+      "legal": {
+        "links": [
+          {
+            "label": "About",
+            "href": "/about/"
+          },
+          {
+            "label": "Contact",
+            "href": "/contact/"
+          },
+          {
+            "label": "Privacy",
+            "href": "/privacy/"
+          },
+          {
+            "label": "Editorial policy",
+            "href": "/editorial-policy/"
+          }
+        ],
+        "cookieSettingsLabel": "Cookie settings",
+        "footerDescription": "Glisso is an independent rhythm sight reading practice tool and daily browser mini-game built entirely with original code and synthesized Web Audio.",
+        "copyrightSuffix": "Independent rhythm practice tool."
+      },
+      "pages": {
+        "about": {
+          "title": "About Glisso",
+          "description": "An independent daily rhythm sight reading game built with a 60fps scrolling staff and synthesized Web Audio.",
+          "paragraphs": [
+            "Glisso (glisso.org) is an independent rhythm sight reading practice tool and browser mini-game built for musicians, students, and anyone who wants sharper internal timing in a few focused minutes a day.",
+            "Every mode renders crisp vector notation on a 60fps horizontal scrolling 5-line staff with a fixed golden hit-line, covering 4/4, 3/4, and 6/8 time signatures, quarter/eighth/sixteenth notes, dotted rhythms, triplets, ties, and rests. Real-time Web Audio synthesis drives four sound kits, adaptive backing grooves, and a 4-beat metronome count-in with zero external audio downloads.",
+            "You can play six built-in modes directly in the browser: 7 classic public-domain songs (shareable as playable Musical Greeting Cards), the global UTC-seeded Daily Jam with a 7-day archive and Ghost Duels, Endless survival, Echo Jam ear training, the 16-beat Blind Tempo Test, and Unlimited Practice from 70 to 140 BPM. Choose Standard arcade timing (±70ms Perfect) or Pro Strict (±42ms Perfect), and dial in a 5-second Studio latency offset for Bluetooth headphones.",
+            "Glisso is written entirely with original TypeScript, custom SVG notation engraving, and local Web Audio oscillators. We do not use, copy, embed, or redistribute code, recordings, copyrighted sheet music, or visual assets from any third-party website or music game."
+          ]
+        },
+        "contact": {
+          "title": "Contact Glisso",
+          "description": "Send feedback, bug reports, timing calibration notes, or sight-reading guide corrections.",
+          "paragraphs": [
+            "Questions about the Glisso game, timing accuracy on a specific browser, mobile device, or Bluetooth headset, or suggestions for new public-domain songs and rhythm drills are always welcome. Email us at hello@glisso.org.",
+            "When reporting a timing or notation issue, sharing the page URL, game mode or song title, wired vs. Bluetooth audio setup, and any Studio audio offset makes it much faster to reproduce and fix.",
+            "Please do not send sensitive personal information. Glisso requires no user account and stores all scores, streaks, and calibration settings strictly inside your own browser."
+          ]
+        },
+        "privacy": {
+          "title": "Privacy Policy",
+          "description": "How Glisso treats local browser storage, cookies, Web Audio, optional analytics, and future advertising.",
+          "paragraphs": [
+            "Glisso requires zero login, collects no account registration details, and runs entirely as a static web application served from edge hosting. All rhythm synthesis, visual scrolling, and millisecond timing calculations run locally inside your browser.",
+            "To remember your Daily Jam completions, song bests, streak, skill breakdown, Studio preferences, and Bluetooth audio latency calibration between visits, Glisso saves minimal non-personal state in your browser's localStorage (key: glisso_profile_v2, with one-time migration from legacy key glisso_daily_stats_v1) plus a necessary consent preference cookie. Clearing your browser site data removes this state immediately.",
+            "Glisso never requests microphone access and never records audio from your device. Sound effects, metronome clicks, and backing tracks are generated locally by the Web Audio API.",
+            "Submitting a score to the optional global leaderboard is strictly opt-in and stores only your display nickname, an anonymous browser token, score/timing metrics, and timestamp in Cloudflare D1 — no email or account is required.",
+            "Optional analytics remain disabled unless you explicitly accept them through the privacy banner. Glisso currently runs with display advertising disabled; if ads are enabled in the future as traffic grows, any ad partner scripts will respect your Cookie settings consent and may use limited traffic-ratio bucketing so most visitors retain a lightweight practice experience."
+          ]
+        },
+        "editorialPolicy": {
+          "title": "Editorial Policy",
+          "description": "Independence, original code standards, public-domain song verification, and corrections.",
+          "paragraphs": [
+            "Glisso is an independent educational mini-game and rhythm sight reading tool. No third-party website code, proprietary audio samples, copyrighted sheet music, or external brand assets are used on glisso.org.",
+            "All seven playable melodies in the Glisso songbook are traditional or classical public-domain works arranged directly in our integer-tick rhythm engine with verified meter, tempo, and harmonic metadata.",
+            "Guides in our How to Play and Tips & Strategy sections explain Western rhythm notation, time signatures, internal tempo perception, and browser audio scheduling using established, publicly verifiable music theory and web-standards references including musictheory.net and MDN Web Docs.",
+            "Every published guide carries a last-verified date and cited source list. Glisso currently operates without active display ads to prioritize playability, page speed, and reading focus; if advertising is introduced later, ads will always be clearly labeled and kept separate from editorial explanations and game scoring logic."
+          ]
+        }
+      }
+    }
+  },
+  "navigation": {
+    "label": "Guides",
+    "items": [
+      {
+        "label": "How to Play",
+        "href": "/how-to-play/"
+      },
+      {
+        "label": "Tips & Strategy",
+        "href": "/tips/"
+      }
+    ]
+  },
+  "legal": {
+    "links": [
+      {
+        "label": "About",
+        "href": "/about/"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact/"
+      },
+      {
+        "label": "Privacy",
+        "href": "/privacy/"
+      },
+      {
+        "label": "Editorial policy",
+        "href": "/editorial-policy/"
+      }
+    ],
+    "cookieSettingsLabel": "Cookie settings",
+    "footerDescription": "Glisso is an independent rhythm sight reading practice tool and daily browser mini-game built entirely with original code and synthesized Web Audio.",
+    "copyrightSuffix": "Independent rhythm practice tool."
+  },
+  "analytics": {
+    "googleAnalyticsEnabled": true
+  },
+  "ads": {
+    "enabled": false,
+    "provider": "adsterra",
+    "trafficRatio": 0.2,
+    "slots": {},
+    "adsterra": {}
+  }
+}

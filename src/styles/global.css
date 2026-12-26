@@ -1,0 +1,215 @@
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss';
+
+@theme inline {
+  --color-brand: var(--site-color-primary);
+  --color-brand-hover: var(--site-color-primary-hover);
+  --color-brand-text: var(--site-color-primary-text);
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, monospace;
+}
+
+:root {
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, monospace;
+  --nw-paper: #F4F5F6;
+  --nw-ink: #12141A;
+  --nw-ink-soft: #1B1E26;
+  --nw-line: rgba(18, 20, 26, 0.14);
+  --nw-line-dark: rgba(244, 245, 246, 0.16);
+  --nw-mid: rgba(18, 20, 26, 0.58);
+  --nw-coral: #FF6B6B;
+  --nw-live: #E5484D;
+  --site-color-primary: #FF6B6B;
+  --site-color-primary-hover: #E5484D;
+  --site-color-primary-text: #E5484D;
+}
+
+html {
+  background: var(--nw-paper);
+  color: var(--nw-ink);
+}
+
+body {
+  background: var(--nw-paper);
+  color: var(--nw-ink);
+  font-family: var(--font-mono), "Roboto Mono", ui-monospace, monospace;
+}
+
+/* NULLWAVE-inspired industrial studio design primitives */
+.nw-display {
+  font-family: var(--font-display), "Chakra Petch", system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.nw-chamfer {
+  clip-path: polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px
+  );
+}
+
+@keyframes nw-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.86); }
+}
+
+.nw-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--nw-live);
+  animation: nw-pulse 1.8s ease-in-out infinite;
+}
+
+.brand-hero-glow {
+  background-color: var(--nw-paper);
+  background-image:
+    linear-gradient(to right, rgba(18, 20, 26, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 20, 26, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Light alabaster paper editorial prose styles (no @tailwindcss/typography dependency). */
+.article-content {
+  max-width: 100%;
+  color: rgba(18, 20, 26, 0.84);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.article-content > :first-child { margin-top: 0; }
+.article-content > :last-child { margin-bottom: 0; }
+.article-content p { margin: 1.15rem 0; }
+.article-content h2,
+.article-content h3,
+.article-content h4 {
+  scroll-margin-top: 6rem;
+  color: #12141A;
+  font-family: var(--font-display), "Chakra Petch", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.article-content h2 {
+  margin: 3rem 0 1rem;
+  font-size: 1.625rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(18, 20, 26, 0.14);
+  padding-bottom: 0.5rem;
+}
+.article-content h3 { margin: 2rem 0 0.75rem; font-size: 1.2rem; line-height: 1.3; }
+.article-content h4 { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+.article-content a {
+  color: #E5484D;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(229, 72, 77, 0.45);
+  text-underline-offset: 0.2em;
+}
+.article-content a:hover { color: #12141A; text-decoration-color: #12141A; }
+.article-content strong { color: #12141A; font-weight: 700; }
+.article-content em { color: rgba(18, 20, 26, 0.9); }
+.article-content ul,
+.article-content ol { margin: 1.25rem 0; padding-left: 1.5rem; }
+.article-content ul { list-style: disc; }
+.article-content ol { list-style: decimal; }
+.article-content li + li { margin-top: 0.5rem; }
+.article-content blockquote {
+  margin: 1.5rem 0;
+  border-left: 3px solid #E5484D;
+  background: rgba(18, 20, 26, 0.04);
+  padding: 0.75rem 1rem;
+  color: rgba(18, 20, 26, 0.88);
+}
+.article-content img {
+  margin: 1.75rem auto;
+  max-width: 100%;
+  border: 1px solid rgba(18, 20, 26, 0.18);
+  border-radius: 0;
+}
+.article-content hr { margin: 2.5rem 0; border: 0; border-top: 1px solid rgba(18, 20, 26, 0.16); }
+.article-content code {
+  border-radius: 0;
+  background: rgba(18, 20, 26, 0.08);
+  padding: 0.12rem 0.35rem;
+  color: #12141A;
+  font-size: 0.88em;
+}
+
+.article-content table {
+  display: table;
+  width: 100%;
+  margin: 1.75rem 0;
+  border: 1px solid rgba(18, 20, 26, 0.2);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0;
+  background: #FFFFFF;
+  overflow: hidden;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+}
+.article-content th,
+.article-content td {
+  padding: 0.75rem 0.9rem;
+  border-right: 1px solid rgba(18, 20, 26, 0.14);
+  border-bottom: 1px solid rgba(18, 20, 26, 0.14);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.article-content th {
+  background: #12141A;
+  color: #F4F5F6;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+.article-content th code {
+  background: rgba(244, 245, 246, 0.18);
+  color: #F4F5F6;
+}
+.article-content th:last-child,
+.article-content td:last-child { border-right: 0; }
+.article-content tbody tr:last-child td { border-bottom: 0; }
+.article-content tbody tr:nth-child(even) { background: rgba(18, 20, 26, 0.03); }
+.article-content tbody tr:hover { background: rgba(255, 107, 107, 0.08); }
+
+@media (max-width: 640px) {
+  .article-content { font-size: 0.875rem; }
+  .article-content h2 { margin-top: 2.25rem; font-size: 1.4rem; }
+  .article-content table { display: block; max-width: 100%; overflow-x: auto; table-layout: auto; white-space: normal; }
+  .article-content th,
+  .article-content td { min-width: 10rem; }
+}
+
+@keyframes glisso-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+}
+
+@keyframes glisso-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.glisso-shake {
+  animation: glisso-shake 180ms ease-in-out;
+}
+
+.glisso-pop {
+  animation: glisso-pop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}

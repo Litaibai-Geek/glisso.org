@@ -1,0 +1,21 @@
+{
+  "site": {
+    "name": "Example Quest Wiki",
+    "domain": "examplequest.wiki",
+    "description": "Independent guides, walkthroughs and game information for Example Quest.",
+    "contactEmail": "editor@examplequest.wiki"
+  },
+  "game": {
+    "name": "Example Quest",
+    "genre": "action-rpg",
+    "status": "upcoming",
+    "platforms": [
+      "PC",
+      "PS5"
+    ],
+    "officialUrl": "https://example.org/"
+  },
+  "locales": [
+    "en"
+  ]
+}

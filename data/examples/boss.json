@@ -1,0 +1,28 @@
+{
+  "kind": "boss",
+  "slug": "sample-boss",
+  "locale": "en",
+  "gameVersion": "REPLACE_WITH_GAME_VERSION",
+  "lastVerified": "2026-10-28",
+  "reviewStatus": "draft",
+  "sources": [
+    {
+      "title": "REPLACE: official or documented source",
+      "url": "https://example.org/source"
+    }
+  ],
+  "boss": {
+    "name": "REPLACE: Boss name",
+    "location": "REPLACE: Location",
+    "weaknesses": [
+      "REPLACE: Verified weakness"
+    ],
+    "phases": [
+      {
+        "name": "REPLACE: Phase name",
+        "description": "REPLACE: Observed attack pattern"
+      }
+    ],
+    "rewards": []
+  }
+}

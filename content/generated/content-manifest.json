@@ -1,0 +1,138 @@
+[
+  {
+    "slug": "how-to-play-glisso-daily",
+    "translationKey": "how-to-play-glisso-daily",
+    "title": "How to Play Glisso Daily & All 6 Rhythm Modes",
+    "section": "how-to-play",
+    "url": "/how-to-play/how-to-play-glisso-daily/",
+    "primaryKeyword": "glisso daily",
+    "secondaryKeywords": [
+      "glisso game",
+      "daily rhythm game",
+      "rhythm sight reading game",
+      "scrolling staff rhythm game"
+    ],
+    "playerQuestion": "How do I play all 6 modes in Glisso and read its Standard vs Pro Strict timing windows?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "pillar",
+    "parentSlug": null,
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 2, 3, 4],
+    "relatedSlugs": [
+      "rhythm-sight-reading-tips",
+      "bluetooth-audio-latency-calibration-guide",
+      "time-signatures-4-4-3-4-6-8-guide"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "rhythm-sight-reading-tips",
+    "translationKey": "rhythm-sight-reading-tips",
+    "title": "Rhythm Sight Reading Tips: Subdivide, Dotted Notes & BPM Drills",
+    "section": "tips",
+    "url": "/tips/rhythm-sight-reading-tips/",
+    "primaryKeyword": "rhythm sight reading game",
+    "secondaryKeywords": [
+      "glisso",
+      "daily rhythm game",
+      "dotted rhythm practice",
+      "sight reading drills"
+    ],
+    "playerQuestion": "How can I improve accuracy on dotted rhythms, triplets, sixteenth notes, and rests in Glisso?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 2, 3, 5],
+    "relatedSlugs": [
+      "how-to-play-glisso-daily",
+      "time-signatures-4-4-3-4-6-8-guide",
+      "fix-rushing-and-dragging-tempo-drills"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "time-signatures-4-4-3-4-6-8-guide",
+    "translationKey": "time-signatures-4-4-3-4-6-8-guide",
+    "title": "4/4, 3/4, and 6/8 Time Signatures Explained with Song Examples",
+    "section": "tips",
+    "url": "/tips/time-signatures-4-4-3-4-6-8-guide/",
+    "primaryKeyword": "4/4 vs 3/4 vs 6/8",
+    "secondaryKeywords": [
+      "time signatures guide",
+      "simple vs compound meter",
+      "greensleeves 6/8 rhythm"
+    ],
+    "playerQuestion": "What is the difference between 4/4, 3/4, and 6/8 time signatures when sight reading?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 5, 6],
+    "relatedSlugs": [
+      "rhythm-sight-reading-tips",
+      "how-to-play-glisso-daily",
+      "fix-rushing-and-dragging-tempo-drills"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "fix-rushing-and-dragging-tempo-drills",
+    "translationKey": "fix-rushing-and-dragging-tempo-drills",
+    "title": "How to Stop Rushing or Dragging: Blind Tempo Test & Drills",
+    "section": "tips",
+    "url": "/tips/fix-rushing-and-dragging-tempo-drills/",
+    "primaryKeyword": "rushing or dragging tempo test",
+    "secondaryKeywords": [
+      "blind tempo test",
+      "internal pulse drills",
+      "stop rushing the beat"
+    ],
+    "playerQuestion": "How do I find out if I rush or drag when the metronome stops, and how do I fix it?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [4, 6],
+    "relatedSlugs": [
+      "rhythm-sight-reading-tips",
+      "bluetooth-audio-latency-calibration-guide",
+      "how-to-play-glisso-daily"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "bluetooth-audio-latency-calibration-guide",
+    "translationKey": "bluetooth-audio-latency-calibration-guide",
+    "title": "Bluetooth Audio Latency Calibration Guide for Rhythm Games",
+    "section": "how-to-play",
+    "url": "/how-to-play/bluetooth-audio-latency-calibration-guide/",
+    "primaryKeyword": "bluetooth audio latency rhythm game",
+    "secondaryKeywords": [
+      "glisso audio offset",
+      "fix late hits bluetooth headphones",
+      "web audio latency calibration"
+    ],
+    "playerQuestion": "Why do Bluetooth headphones cause late misses in Glisso and how do I calibrate the audio offset?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [4, 7],
+    "relatedSlugs": [
+      "how-to-play-glisso-daily",
+      "fix-rushing-and-dragging-tempo-drills"
+    ],
+    "pinned": true
+  }
+]

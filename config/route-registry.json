@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "routes": [
+    "/",
+    "/about/",
+    "/contact/",
+    "/privacy/",
+    "/editorial-policy/",
+    "/how-to-play/",
+    "/tips/",
+    "/how-to-play/how-to-play-glisso-daily/",
+    "/tips/rhythm-sight-reading-tips/",
+    "/tips/time-signatures-4-4-3-4-6-8-guide/",
+    "/tips/fix-rushing-and-dragging-tempo-drills/",
+    "/how-to-play/bluetooth-audio-latency-calibration-guide/"
+  ]
+}

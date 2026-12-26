@@ -1,0 +1,37 @@
+{
+  "site": {
+    "name": "QB Read Challenge",
+    "domain": "qbsimgame.com",
+    "description": "Play QB Read Challenge free online in your browser. Read real coverage shells, beat the pocket clock in the Daily 5 drive, or practice unlimited rounds.",
+    "contactEmail": "editor@qbsimgame.com"
+  },
+  "game": {
+    "name": "QB Read Challenge",
+    "genre": "mini-game",
+    "status": "released",
+    "platforms": [
+      "Web",
+      "Mobile",
+      "Chromebook"
+    ]
+  },
+  "play": {
+    "mode": "component",
+    "componentKey": "qb-read-demo",
+    "aspectRatio": "16/9",
+    "controls": [
+      { "key": "1 / 2 / 3", "action": "Throw to receiver 1, 2, or 3" },
+      { "key": "Click / Tap", "action": "Pick a route button on mobile or desktop" },
+      { "key": "Enter / Space", "action": "Advance to the next snap" }
+    ],
+    "tips": [
+      "Identify the coverage shell (Cover 0 Blitz, Cover 2, Cover 3, Quarters) before the pocket timer hits 1.5s.",
+      "Play the Daily 5 challenge for a shared daily seed, then switch to Unlimited Practice to drill reads.",
+      "Use Share Scorecard to copy your emoji drive summary and Passer Rating."
+    ],
+    "disclaimer": "Original fan-made browser football read game built for quick play and practice. Not affiliated with any official league or third-party title."
+  },
+  "locales": [
+    "en"
+  ]
+}

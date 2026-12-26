@@ -1,0 +1,133 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useTranslations } from "next-intl"
+import { SiteConfig } from "@/config/SiteConfig"
+import { Link } from "@/libs/I18nNavigation"
+
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void
+  }
+}
+
+const consentCookieName = `${SiteConfig.site.cookieKey}_cookie_consent`
+const adConsentCookieName = `${SiteConfig.site.cookieKey}_ad_consent`
+const usesOptionalAds = SiteConfig.ads.enabled
+const consentCookieMaxAge = 60 * 60 * 24 * 180
+
+function getStoredConsent(cookieName = consentCookieName): "accepted" | "rejected" | "" {
+  const value = document.cookie
+    .split("; ")
+    .find((item) => item.startsWith(`${cookieName}=`))
+    ?.split("=")[1]
+  return value === "accepted" || value === "rejected" ? value : ""
+}
+
+function updateGoogleConsent(analyticsGranted: boolean) {
+  window.gtag?.("consent", "update", {
+    analytics_storage: analyticsGranted ? "granted" : "denied",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  })
+}
+
+export function CookieConsent() {
+  const t = useTranslations("Site")
+  const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    if (!getStoredConsent() || (usesOptionalAds && !getStoredConsent(adConsentCookieName))) {
+      setIsOpen(true)
+    }
+    const openPreferences = () => setIsOpen(true)
+    window.addEventListener("open-cookie-consent", openPreferences)
+    return () =>
+      window.removeEventListener("open-cookie-consent", openPreferences)
+  }, [])
+
+  function saveConsent(value: "accepted" | "rejected") {
+    const analyticsGranted = value === "accepted"
+    const wasShowingAds = usesOptionalAds && getStoredConsent(adConsentCookieName) === "accepted"
+    document.cookie = `${consentCookieName}=${value}; Path=/; Max-Age=${consentCookieMaxAge}; SameSite=Lax; Secure`
+    if (usesOptionalAds) {
+      document.cookie = `${adConsentCookieName}=${value}; Path=/; Max-Age=${consentCookieMaxAge}; SameSite=Lax; Secure`
+      window.dispatchEvent(new Event("game-ad-consent-updated"))
+    }
+    updateGoogleConsent(analyticsGranted)
+    setIsOpen(false)
+    // A loaded third-party script cannot be safely unloaded; reload after revoking ads.
+    if (wasShowingAds && value === "rejected") window.location.reload()
+  }
+
+  if (!isOpen) {
+    return null
+  }
+
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-[100] p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cookie-consent-title"
+      aria-describedby="cookie-consent-description"
+    >
+      <div className="mx-auto max-w-5xl rounded-none border border-[#12141A] bg-[#12141A] p-4 text-[#F4F5F6] shadow-2xl shadow-black/40 sm:p-5">
+        <div className="md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-6">
+          <div>
+            <h2
+              id="cookie-consent-title"
+              className="nw-display text-sm font-bold tracking-[0.14em] text-[#F4F5F6]"
+            >
+              {t("cookie_title")}
+            </h2>
+            <p
+              id="cookie-consent-description"
+              className="mt-1 text-xs leading-5 text-[#F4F5F6]/70"
+            >
+              {t.rich(usesOptionalAds ? "cookie_description_optional" : "cookie_description", {
+                privacy: (chunks) => (
+                  <Link
+                    href="/privacy/"
+                    className="text-[#FF6B6B] underline underline-offset-2 hover:text-white"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          </div>
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row md:mt-0 md:justify-end">
+            <button
+              type="button"
+              onClick={() => saveConsent("rejected")}
+              className="rounded-none border border-white/25 px-4 py-2 text-[11px] font-medium tracking-[0.12em] text-[#F4F5F6] uppercase transition hover:border-white hover:bg-white/10"
+            >
+              {t(usesOptionalAds ? "reject_optional" : "reject_analytics")}
+            </button>
+            <button
+              type="button"
+              onClick={() => saveConsent("accepted")}
+              className="nw-chamfer bg-[#FF6B6B] px-5 py-2 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6]"
+            >
+              {t(usesOptionalAds ? "accept_optional" : "accept_analytics")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function CookieSettingsButton(props: { label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event("open-cookie-consent"))}
+      className="text-left hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      {props.label}
+    </button>
+  )
+}

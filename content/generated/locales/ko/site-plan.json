@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "ko", "topic": "주제", "description": "독립적인 가이드 및 참고 정보입니다.", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "시작하기", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "시작하기", "purpose": "게시 전에 섹션과 글 페이지를 확인하기 위한 테스트 콘텐츠입니다.", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "구성 가능한 콘텐츠 사이트", "title": "사이트를 맞춤 설정할 준비가 되었습니다", "description": "콘텐츠 계획과 검토된 문서를 추가하여 첫 가이드를 게시하세요.", "primaryCta": { "label": "콘텐츠 가이드 읽기", "href": "/editorial-policy/" } }] }
+}

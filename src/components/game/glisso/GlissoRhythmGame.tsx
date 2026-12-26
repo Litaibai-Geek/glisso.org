@@ -1,0 +1,2601 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { BlindTempoTest } from "./BlindTempoTest"
+import { CalibrationModal } from "./CalibrationModal"
+import {
+  createDefaultProfile,
+  loadProfile,
+  recordDailyRun,
+  recordEndlessRun,
+  recordSongRun,
+  recordStageStats,
+  recordTempoTestRun,
+  saveProfile,
+} from "./glissoStorage"
+import { notifyGameAudioStart } from "./GlissoRadioPlayer"
+import { RhythmAudioEngine } from "./rhythmAudio"
+import {
+  buildDailyPatterns,
+  buildEndlessPattern,
+  buildPracticePattern,
+  getUtcDateKey,
+} from "./rhythmPatterns"
+import {
+  DEFAULT_PRACTICE_BPM,
+  ENDLESS_MAX_HEARTS,
+  ENDLESS_PASS_ACCURACY,
+  GROOVE_STYLE_LABELS,
+  JUDGMENT_META,
+  MAX_BPM,
+  MIN_BPM,
+  classifyTiming,
+  computeAccuracy,
+  computeAvgDeltaMs,
+  computeMaeMs,
+  decodeChallengeHash,
+  decodeDuelHash,
+  decodeMusicalCardHash,
+  encodeChallengeHash,
+  encodeDuelHash,
+  formatDailyShareCard,
+  formatEndlessShareCard,
+  formatSignedMs,
+  getDailyGrooveStyle,
+  getDailyIssueNumber,
+  getMeterSpec,
+  getMultiplierForCombo,
+  getMusicianRank,
+  getSecondsPerTick,
+  getTimingWindows,
+  gradeFromAccuracy,
+  sanitizePlayerName,
+  summarizeStage,
+  type ChallengePayload,
+  type Difficulty,
+  type DuelPayload,
+  type EndlessState,
+  type GameMode,
+  type GhostRivalMark,
+  type GlissoProfile,
+  type GrooveStyle,
+  type JudgmentKind,
+  type Meter,
+  type MusicalCardPayload,
+  type NoteResult,
+  type RhythmPattern,
+  type SkillFocus,
+  type StageSummary,
+  type StageTab,
+  type TapMark,
+} from "./rhythmTypes"
+import {
+  copyCanvasImage,
+  downloadCanvasPng,
+  renderDailyPosterCanvas,
+} from "./shareCardCanvas"
+import { SONG_LIBRARY, buildFullSongPattern, getSongById } from "./songLibrary"
+import { SongGreetingCardView } from "./SongGreetingCardView"
+import type { StageEffectsHandle } from "./StageEffectsCanvas"
+import {
+  SCROLL_HIT_LINE_X,
+  SCROLL_HIT_NORM_X,
+  StaffNotation,
+  getNoteNormCoords,
+  getScrollPixelsPerTick,
+  tickToStaffX,
+  type TransitionBanner,
+} from "./StaffNotation"
+import { DailyArchivePanel, StatsSkillPanel } from "./StatsArchivePanels"
+import { LeaderboardPanel, LeaderboardSubmitBar } from "./LeaderboardPanel"
+import type { LeaderboardBoard } from "./leaderboardLogic"
+import { StudioSettingsModal } from "./StudioSettingsModal"
+
+type Phase = "ready" | "demo" | "playing" | "result" | "summary"
+type FlowSubPhase = "fill" | "call" | "play"
+
+type FeedbackToast = {
+  id: number
+  label: string
+  deltaMs: number | null
+  badgeClass: string
+}
+
+const METERS: Meter[] = ["4/4", "3/4", "6/8"]
+const FOCUSES: Array<{ id: SkillFocus; label: string }> = [
+  { id: "all", label: "All" },
+  { id: "dotted", label: "Dotted" },
+  { id: "sixteenths", label: "16ths" },
+  { id: "triplets", label: "Triplets" },
+  { id: "syncopation", label: "Syncop." },
+  { id: "rests", label: "Rests" },
+]
+
+async function copyTextSafe(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall back to execCommand below.
+  }
+  try {
+    const area = document.createElement("textarea")
+    area.value = text
+    area.style.position = "fixed"
+    area.style.opacity = "0"
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand("copy")
+    area.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+const INITIAL_PREVIEW = buildDailyPatterns("2026-01-01")[2]
+
+/** Continuous, chord-backed arcade rhythm sight-reading game with Daily Jam, Endless, Echo Jam, Tempo Test, and Ghost Duel. */
+export function GlissoRhythmGame() {
+  const [todayUtc, setTodayUtc] = useState("UTC")
+  const [activeDailyDate, setActiveDailyDate] = useState("UTC")
+  const [tab, setTab] = useState<StageTab>("play")
+  const [mode, setMode] = useState<GameMode>("songs")
+  const [showMoreModes, setShowMoreModes] = useState(false)
+  const [showPracticeOptions, setShowPracticeOptions] = useState(false)
+  const moreMenuRef = useRef<HTMLDivElement | null>(null)
+  const [leaderboardFocus, setLeaderboardFocus] = useState<{
+    board: LeaderboardBoard
+    boardKey: string
+  }>({ board: "daily", boardKey: "UTC" })
+
+  useEffect(() => {
+    if (!showMoreModes) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setShowMoreModes(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowMoreModes(false)
+    }
+    document.addEventListener("mousedown", onPointerDown)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [showMoreModes])
+  const [phase, setPhase] = useState<Phase>("ready")
+  const [hitFlash, setHitFlash] = useState(false)
+  const [profile, setProfile] = useState<GlissoProfile>(() => createDefaultProfile())
+
+  const [stageIndex, setStageIndex] = useState(0)
+  const [dailyPatterns, setDailyPatterns] = useState<RhythmPattern[]>(() =>
+    INITIAL_PREVIEW ? [INITIAL_PREVIEW] : [],
+  )
+  const [dailySummaries, setDailySummaries] = useState<StageSummary[]>([])
+
+  const [practiceDifficulty, setPracticeDifficulty] = useState<Difficulty>("medium")
+  const [practiceMeter, setPracticeMeter] = useState<Meter>("4/4")
+  const [practiceFocus, setPracticeFocus] = useState<SkillFocus>("all")
+  const [practiceBpm, setPracticeBpm] = useState(DEFAULT_PRACTICE_BPM)
+  const [practiceNonce, setPracticeNonce] = useState(1)
+  const [practicePattern, setPracticePattern] = useState<RhythmPattern | null>(null)
+  const [incomingChallenge, setIncomingChallenge] = useState<ChallengePayload | null>(null)
+  const [incomingDuel, setIncomingDuel] = useState<DuelPayload | null>(null)
+
+  const [endless, setEndless] = useState<EndlessState>({
+    round: 1,
+    hearts: ENDLESS_MAX_HEARTS,
+    score: 0,
+    bpm: 84,
+    active: false,
+    gameOver: false,
+  })
+  const [endlessPattern, setEndlessPattern] = useState<RhythmPattern | null>(null)
+  const [endlessMaxBpm, setEndlessMaxBpm] = useState(84)
+
+  const [echoRound, setEchoRound] = useState(1)
+  const [echoPattern, setEchoPattern] = useState<RhythmPattern | null>(null)
+  const [selectedSongId, setSelectedSongId] = useState<string>(SONG_LIBRARY[0]?.id ?? "ode-to-joy")
+  const [activeSongPattern, setActiveSongPattern] = useState<RhythmPattern | null>(null)
+  const [songSummaries, setSongSummaries] = useState<StageSummary[]>([])
+  const [incomingCard, setIncomingCard] = useState<MusicalCardPayload | null>(null)
+  const [cardTo, setCardTo] = useState("Friend")
+  const [cardFrom, setCardFrom] = useState("Me")
+  const [cardWish, setCardWish] = useState(SONG_LIBRARY[0]?.defaultWish ?? "")
+  const [turnHighlight, setTurnHighlight] = useState<"band" | "player" | null>(null)
+  const [transitionBanner, setTransitionBanner] = useState<TransitionBanner | null>(null)
+
+  const [muted, setMuted] = useState(false)
+  const [showStudio, setShowStudio] = useState(false)
+  const [showCalibration, setShowCalibration] = useState(false)
+  const [countInBeat, setCountInBeat] = useState<number | null>(null)
+  const [activeBeat, setActiveBeat] = useState<number | null>(null)
+  const [resultsById, setResultsById] = useState<Record<string, JudgmentKind>>({})
+  const [bullseyeIds, setBullseyeIds] = useState<Set<string>>(() => new Set())
+  const [tapMarks, setTapMarks] = useState<TapMark[]>([])
+  const [combo, setCombo] = useState(0)
+  const [arcadeScore, setArcadeScore] = useState(0)
+  const [liveAccuracy, setLiveAccuracy] = useState<number | null>(null)
+  const [feedback, setFeedback] = useState<FeedbackToast | null>(null)
+  const [padActive, setPadActive] = useState(false)
+  const [shakeNonce, setShakeNonce] = useState(0)
+  const [comboPopNonce, setComboPopNonce] = useState(0)
+  const [lastStageSummary, setLastStageSummary] = useState<StageSummary | null>(null)
+  const [copiedState, setCopiedState] = useState<"none" | "score" | "link" | "duel" | "img" | "endless">("none")
+
+  const audioRef = useRef<RhythmAudioEngine | null>(null)
+  const playheadRef = useRef<SVGGElement | null>(null)
+  const scrollTrackRef = useRef<SVGGElement | null>(null)
+  const effectsRef = useRef<StageEffectsHandle | null>(null)
+  const lastJudgedTapSecRef = useRef(-10)
+  const hitFlashTimerRef = useRef<number | null>(null)
+  const isScrollingActiveRef = useRef(true)
+  const rafRef = useRef<number | null>(null)
+  const runIdRef = useRef(0)
+  const phaseRef = useRef<Phase>("ready")
+  const tabRef = useRef<StageTab>("play")
+  const modeRef = useRef<GameMode>("daily")
+  const profileRef = useRef<GlissoProfile>(profile)
+
+  // Continuous flow master timeline refs
+  const activePatternRef = useRef<RhythmPattern | null>(null)
+  const subPhaseRef = useRef<FlowSubPhase>("fill")
+  const subStartSecRef = useRef(0)
+  const activeGrooveRef = useRef<GrooveStyle>("neosoul")
+  const transposeRef = useRef(0)
+  const phraseIndexRef = useRef(0)
+  const dailyPatternsRef = useRef<RhythmPattern[]>([])
+  const dailySummariesRef = useRef<StageSummary[]>([])
+  const dailyDateRef = useRef("UTC")
+  const endlessRef = useRef<EndlessState>(endless)
+  const endlessSeedRef = useRef(101)
+  const echoRoundRef = useRef(1)
+  const echoSeedRef = useRef(202)
+  const songSummariesRef = useRef<StageSummary[]>([])
+  const songIdRef = useRef(SONG_LIBRARY[0]?.id ?? "ode-to-joy")
+  const scoreRef = useRef(0)
+  const phraseScoreRef = useRef(0)
+  const comboRef = useRef(0)
+  const maxComboRef = useRef(0)
+  const phraseMaxComboRef = useRef(0)
+  const judgedRef = useRef<Map<string, NoteResult>>(new Map())
+  const tapMarksRef = useRef<TapMark[]>([])
+  const tapMarkIdRef = useRef(0)
+  const strayCountRef = useRef(0)
+  const countInShownRef = useRef<number | null>(null)
+  const activeBeatShownRef = useRef<number | null>(null)
+  const toastIdRef = useRef(0)
+  const padTimerRef = useRef<number | null>(null)
+  const activeHoldRef = useRef<{ eventId: string; pressSec: number; requiredSec: number } | null>(null)
+
+  const selectedSong = getSongById(selectedSongId) ?? SONG_LIBRARY[0]
+
+  const currentPattern =
+    mode === "daily"
+      ? (dailyPatterns[stageIndex] ?? dailyPatterns[0] ?? INITIAL_PREVIEW)
+      : mode === "songs"
+        ? (activeSongPattern ?? selectedSong?.phrases[0] ?? INITIAL_PREVIEW)
+        : mode === "endless"
+          ? (endlessPattern ?? INITIAL_PREVIEW)
+          : mode === "echo"
+            ? (echoPattern ?? INITIAL_PREVIEW)
+            : (practicePattern ?? INITIAL_PREVIEW)
+
+  const useScrollingStaff =
+    (phase === "playing" || phase === "demo") &&
+    (mode === "songs" || !profile.blindCursor)
+  isScrollingActiveRef.current = useScrollingStaff
+
+  phaseRef.current = phase
+  tabRef.current = tab
+  modeRef.current = mode
+  profileRef.current = profile
+  activePatternRef.current = currentPattern ?? null
+  endlessRef.current = endless
+
+  const updateProfilePref = (patch: Partial<GlissoProfile>) => {
+    setProfile((prev) => {
+      const next = { ...prev, ...patch }
+      saveProfile(next)
+      return next
+    })
+  }
+
+  useEffect(() => {
+    const todayKey = getUtcDateKey()
+    setTodayUtc(todayKey)
+    setActiveDailyDate(todayKey)
+    dailyDateRef.current = todayKey
+    const loaded = loadProfile()
+    setProfile(loaded)
+    if (loaded.playerName) setCardFrom(loaded.playerName)
+    const todayDaily = buildDailyPatterns(todayKey)
+    setDailyPatterns(todayDaily)
+    dailyPatternsRef.current = todayDaily
+    audioRef.current = new RhythmAudioEngine()
+
+    const card = decodeMusicalCardHash(window.location.hash)
+    const duel = card ? null : decodeDuelHash(window.location.hash)
+    const challenge = card || duel ? null : decodeChallengeHash(window.location.hash)
+    if (card) {
+      const targetSong = getSongById(card.s)
+      if (targetSong) {
+        setSelectedSongId(targetSong.id)
+        songIdRef.current = targetSong.id
+        setIncomingCard(card)
+        setMode("songs")
+        setTab("play")
+        setPhase("summary")
+      }
+    } else if (duel) {
+      setIncomingDuel(duel)
+      setPracticeMeter(duel.m)
+      setPracticeDifficulty(duel.d)
+      setPracticeFocus(duel.f)
+      setPracticeBpm(duel.b)
+      setPracticeNonce(duel.n)
+      setPracticePattern(
+        buildPracticePattern({
+          meter: duel.m,
+          difficulty: duel.d,
+          focus: duel.f,
+          bpm: duel.b,
+          nonce: duel.n,
+        }),
+      )
+      setMode("practice")
+      setTab("play")
+      setProfile((prev) => ({ ...prev, melodic: duel.l === 1 }))
+    } else if (challenge) {
+      setIncomingChallenge(challenge)
+      setPracticeMeter(challenge.m)
+      setPracticeDifficulty(challenge.d)
+      setPracticeFocus(challenge.f)
+      setPracticeBpm(challenge.b)
+      setPracticeNonce(challenge.n)
+      setPracticePattern(
+        buildPracticePattern({
+          meter: challenge.m,
+          difficulty: challenge.d,
+          focus: challenge.f,
+          bpm: challenge.b,
+          nonce: challenge.n,
+        }),
+      )
+      setMode("practice")
+      setTab("play")
+      setProfile((prev) => ({ ...prev, melodic: challenge.l === 1 }))
+    } else {
+      const isReturningWithUnplayedDaily =
+        (loaded.totalNotes > 0 || loaded.streak > 0) && !loaded.dailyArchive[todayKey]
+      setMode(isReturningWithUnplayedDaily ? "daily" : "songs")
+      setPracticePattern(
+        buildPracticePattern({
+          difficulty: "medium",
+          meter: "4/4",
+          focus: "all",
+          bpm: DEFAULT_PRACTICE_BPM,
+          nonce: 1,
+        }),
+      )
+      setEchoPattern(
+        buildPracticePattern({
+          difficulty: "easy",
+          meter: "4/4",
+          focus: "all",
+          bpm: 90,
+          nonce: 11,
+        }),
+      )
+    }
+
+    return () => {
+      runIdRef.current += 1
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
+      if (padTimerRef.current !== null) window.clearTimeout(padTimerRef.current)
+      if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current)
+      audioRef.current?.dispose()
+      audioRef.current = null
+    }
+  }, [])
+
+  const stopPlayback = () => {
+    runIdRef.current += 1
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    audioRef.current?.stopScheduled()
+    effectsRef.current?.clear()
+    countInShownRef.current = null
+    activeBeatShownRef.current = null
+    activeHoldRef.current = null
+    setCountInBeat(null)
+    setActiveBeat(null)
+    setTransitionBanner(null)
+    setTurnHighlight(null)
+  }
+
+  const pushFeedback = (toast: Omit<FeedbackToast, "id">) => {
+    toastIdRef.current += 1
+    setFeedback({ ...toast, id: toastIdRef.current })
+  }
+
+  const syncLiveAccuracy = () => {
+    const results = [...judgedRef.current.values()]
+    setLiveAccuracy(computeAccuracy(results, strayCountRef.current))
+  }
+
+  const resetPhraseVisuals = () => {
+    judgedRef.current = new Map()
+    tapMarksRef.current = []
+    strayCountRef.current = 0
+    phraseScoreRef.current = 0
+    phraseMaxComboRef.current = 0
+    activeHoldRef.current = null
+    setResultsById({})
+    setBullseyeIds(new Set())
+    setTapMarks([])
+    setLiveAccuracy(null)
+    setFeedback(null)
+  }
+
+  const comboLevelFromCombo = (c: number): 0 | 1 | 2 => {
+    if (c >= 8) return 2
+    if (c >= 4) return 1
+    return 0
+  }
+
+  const recordPhraseSummary = (pattern: RhythmPattern): StageSummary => {
+    const playable = pattern.events.filter((ev) => !ev.isRest && !ev.tiedFromPrev)
+    const results: NoteResult[] = playable.map(
+      (ev) =>
+        judgedRef.current.get(ev.id) ?? {
+          eventId: ev.id,
+          judgment: "miss",
+          deltaMs: null,
+          skillTag: ev.skillTag,
+        },
+    )
+    const summary = summarizeStage({
+      pattern,
+      results,
+      tapMarks: [...tapMarksRef.current],
+      strayTaps: strayCountRef.current,
+      maxCombo: phraseMaxComboRef.current,
+      score: phraseScoreRef.current,
+      blindCursor: profileRef.current.blindCursor,
+      holdMode: profileRef.current.holdMode,
+    })
+    const updatedStats = recordStageStats(profileRef.current, summary)
+    setProfile(updatedStats)
+    profileRef.current = updatedStats
+    return summary
+  }
+
+  const runContinuousSession = async (options: {
+    startMode: "daily" | "songs" | "endless" | "echo" | "practice"
+    initialPattern: RhythmPattern
+    grooveStyle: GrooveStyle
+  }) => {
+    notifyGameAudioStart()
+    stopPlayback()
+    const myRunId = runIdRef.current
+    const engine = audioRef.current ?? new RhythmAudioEngine()
+    audioRef.current = engine
+    engine.setMuted(muted)
+
+    resetPhraseVisuals()
+    comboRef.current = 0
+    maxComboRef.current = 0
+    scoreRef.current = 0
+    phraseIndexRef.current = 0
+    transposeRef.current = 0
+    activeGrooveRef.current = options.grooveStyle
+    setCombo(0)
+    setArcadeScore(0)
+    setLastStageSummary(null)
+    setCopiedState("none")
+    setTab("play")
+    setMode(options.startMode)
+    setPhase("playing")
+
+    activePatternRef.current = options.initialPattern
+    await engine.ensureUnlocked()
+    if (runIdRef.current !== myRunId) return
+
+    const firstStartSec = engine.nowSeconds() + 0.14
+    const scheduleTransitionAndPhrase = (opts: {
+      pattern: RhythmPattern
+      startSec: number
+      isCountIn: boolean
+      phraseIdx: number
+      kicker: string
+      title: string
+      tone: "amber" | "cyan" | "emerald"
+      hasEchoCall: boolean
+    }) => {
+      const spec = getMeterSpec(opts.pattern.meter)
+      const secPerTick = getSecondsPerTick(opts.pattern.bpm, opts.pattern.meter)
+      const fillDur = spec.ticksPerBar * secPerTick
+      const phraseDur = opts.pattern.totalTicks * secPerTick
+
+      subPhaseRef.current = "fill"
+      subStartSecRef.current = opts.startSec
+      activePatternRef.current = opts.pattern
+      setCountInBeat(null)
+      setTransitionBanner({
+        kicker: opts.kicker,
+        title: opts.title,
+        beatCount: 1,
+        beatTotal: spec.pulsesPerBar,
+        tone: opts.tone,
+      })
+      setTurnHighlight(opts.hasEchoCall ? "band" : null)
+
+      engine.scheduleDrumFillBar({
+        startTimeSec: opts.startSec,
+        bpm: opts.pattern.bpm,
+        meter: opts.pattern.meter,
+        grooveStyle: activeGrooveRef.current,
+        backingStyle: profileRef.current.backingStyle,
+        isCountIn: opts.isCountIn,
+        transposeSemitones: transposeRef.current,
+        chordIndex: opts.phraseIdx * 2 + 1,
+      })
+
+      if (opts.hasEchoCall) {
+        engine.scheduleEchoCallBar({
+          startTimeSec: opts.startSec + fillDur,
+          pattern: opts.pattern,
+          soundKit: profileRef.current.soundKit,
+          melodic: true,
+          grooveStyle: activeGrooveRef.current,
+          backingStyle: profileRef.current.backingStyle,
+          transposeSemitones: transposeRef.current,
+          phraseIndex: opts.phraseIdx,
+        })
+        engine.schedulePhraseBacking({
+          startTimeSec: opts.startSec + fillDur + phraseDur,
+          pattern: opts.pattern,
+          grooveStyle: activeGrooveRef.current,
+          backingStyle: profileRef.current.backingStyle,
+          subdivideEighths: profileRef.current.subdivide,
+          comboLevel: comboLevelFromCombo(comboRef.current),
+          transposeSemitones: transposeRef.current,
+          phraseIndex: opts.phraseIdx + 1,
+        })
+      } else {
+        engine.schedulePhraseBacking({
+          startTimeSec: opts.startSec + fillDur,
+          pattern: opts.pattern,
+          grooveStyle: activeGrooveRef.current,
+          backingStyle: profileRef.current.backingStyle,
+          subdivideEighths: profileRef.current.subdivide,
+          comboLevel: options.startMode === "songs" ? 1 : comboLevelFromCombo(comboRef.current),
+          transposeSemitones: transposeRef.current,
+          phraseIndex: opts.phraseIdx,
+        })
+      }
+    }
+
+    scheduleTransitionAndPhrase({
+      pattern: options.initialPattern,
+      startSec: firstStartSec,
+      isCountIn: true,
+      phraseIdx: 0,
+      kicker:
+        options.startMode === "daily"
+          ? "Phrase 1 / 5"
+          : options.startMode === "songs"
+            ? "Song Count In"
+            : options.startMode === "echo"
+              ? "Echo Round 1"
+              : options.startMode === "endless"
+                ? "Round 1"
+                : "Count In",
+      title: options.startMode === "echo" ? "Listen First…" : options.initialPattern.title,
+      tone: options.startMode === "echo" ? "cyan" : "amber",
+      hasEchoCall: options.startMode === "echo",
+    })
+
+    const tick = () => {
+      if (runIdRef.current !== myRunId) return
+      const pattern = activePatternRef.current
+      if (!pattern) return
+      const spec = getMeterSpec(pattern.meter)
+      const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
+      const secPerPulse = spec.ticksPerPulse * secPerTick
+      const fillDur = spec.ticksPerBar * secPerTick
+      const phraseDur = pattern.totalTicks * secPerTick
+      const nowSec = engine.nowSeconds()
+      const segElapsed = nowSec - subStartSecRef.current
+      const curMode = options.startMode
+
+      const pxPerTick = getScrollPixelsPerTick(pattern.meter)
+
+      // 1. FILL / COUNT-IN BAR
+      if (subPhaseRef.current === "fill") {
+        if (segElapsed >= 0 && segElapsed < fillDur) {
+          const pulse = Math.floor(segElapsed / secPerPulse) + 1
+          if (countInShownRef.current !== pulse) {
+            countInShownRef.current = pulse
+            setCountInBeat(pulse)
+            setTransitionBanner((prev) => (prev ? { ...prev, beatCount: pulse } : prev))
+            effectsRef.current?.pulseBeat(pulse === 1 ? 0.95 : 0.65, curMode === "echo" ? "#38bdf8" : "#f59e0b")
+          }
+          // Smoothly slide upcoming Beat 1 right into the Golden Hit-Line during count-in / fill!
+          if (scrollTrackRef.current) {
+            const leadTick = (segElapsed - fillDur) / secPerTick
+            const tx = SCROLL_HIT_LINE_X - leadTick * pxPerTick
+            scrollTrackRef.current.setAttribute("transform", `translate(${tx.toFixed(1)}, 0)`)
+          }
+          if (playheadRef.current) playheadRef.current.setAttribute("opacity", "0")
+        }
+        if (segElapsed >= fillDur) {
+          countInShownRef.current = null
+          setCountInBeat(null)
+          setTransitionBanner(null)
+          subStartSecRef.current += fillDur
+          subPhaseRef.current = curMode === "echo" ? "call" : "play"
+          activeBeatShownRef.current = null
+          setTurnHighlight(curMode === "echo" ? "band" : null)
+        }
+        rafRef.current = window.requestAnimationFrame(tick)
+        return
+      }
+
+      // 2. ECHO JAM "BAND'S TURN" (2 bars call)
+      if (subPhaseRef.current === "call") {
+        const patternTick = segElapsed / secPerTick
+        if (patternTick >= 0 && patternTick <= pattern.totalTicks) {
+          if (scrollTrackRef.current) {
+            const tx = SCROLL_HIT_LINE_X - patternTick * pxPerTick
+            scrollTrackRef.current.setAttribute("transform", `translate(${tx.toFixed(1)}, 0)`)
+          }
+          const x = tickToStaffX(patternTick, pattern.totalTicks)
+          if (playheadRef.current) {
+            playheadRef.current.setAttribute("opacity", "1")
+            playheadRef.current.setAttribute("transform", `translate(${x.toFixed(1)}, 0)`)
+          }
+          const nextPulse = Math.floor(patternTick / spec.ticksPerPulse)
+          if (activeBeatShownRef.current !== nextPulse) {
+            activeBeatShownRef.current = nextPulse
+            setActiveBeat(nextPulse)
+            effectsRef.current?.pulseBeat(nextPulse % spec.pulsesPerBar === 0 ? 1 : 0.6, "#38bdf8")
+          }
+        }
+        if (segElapsed >= phraseDur) {
+          subStartSecRef.current += phraseDur
+          subPhaseRef.current = "play"
+          activeBeatShownRef.current = null
+          setTurnHighlight("player")
+          effectsRef.current?.bannerToast("YOUR TURN! ECHO IT!", "#fbbf24")
+        }
+        rafRef.current = window.requestAnimationFrame(tick)
+        return
+      }
+
+      // 3. ACTIVE PLAYER TURN
+      const patternTick = segElapsed / secPerTick
+      if (patternTick >= 0 && patternTick <= pattern.totalTicks + 2) {
+        const clamped = Math.min(pattern.totalTicks + 1, Math.max(0, patternTick))
+        if (scrollTrackRef.current) {
+          const tx = SCROLL_HIT_LINE_X - clamped * pxPerTick
+          scrollTrackRef.current.setAttribute("transform", `translate(${tx.toFixed(1)}, 0)`)
+        }
+        const x = tickToStaffX(Math.min(pattern.totalTicks, clamped), pattern.totalTicks)
+        if (playheadRef.current) {
+          playheadRef.current.setAttribute("opacity", profileRef.current.blindCursor ? "0" : "1")
+          playheadRef.current.setAttribute("transform", `translate(${x.toFixed(1)}, 0)`)
+        }
+        const nextPulse =
+          patternTick < pattern.totalTicks ? Math.floor(patternTick / spec.ticksPerPulse) : null
+        if (activeBeatShownRef.current !== nextPulse) {
+          activeBeatShownRef.current = nextPulse
+          setActiveBeat(nextPulse)
+          if (nextPulse !== null) {
+            effectsRef.current?.pulseBeat(
+              nextPulse % spec.pulsesPerBar === 0 ? 1 : 0.65,
+              comboRef.current >= 8 ? "#10b981" : "#f59e0b",
+            )
+          }
+        }
+      }
+
+      const activeWin = getTimingWindows(profileRef.current.strictTiming)
+      const effectiveElapsed = segElapsed - profileRef.current.audioOffsetMs / 1000
+      const playable = pattern.events.filter((ev) => !ev.isRest && !ev.tiedFromPrev)
+      let newlyMissed = false
+      for (const ev of playable) {
+        if (judgedRef.current.has(ev.id)) continue
+        const targetSec = ev.startTick * secPerTick
+        if ((effectiveElapsed - targetSec) * 1000 > activeWin.missMs + 16) {
+          judgedRef.current.set(ev.id, {
+            eventId: ev.id,
+            judgment: "miss",
+            deltaMs: null,
+            skillTag: ev.skillTag,
+          })
+          comboRef.current = 0
+          setCombo(0)
+          setResultsById((prev) => ({ ...prev, [ev.id]: "miss" }))
+          pushFeedback({ label: "MISS", deltaMs: null, badgeClass: JUDGMENT_META.miss.badgeClass })
+          const coords = getNoteNormCoords(
+            ev,
+            pattern.totalTicks,
+            options.startMode === "songs" ? true : profileRef.current.melodic,
+          )
+          effectsRef.current?.burstNote({
+            normX: isScrollingActiveRef.current ? SCROLL_HIT_NORM_X : coords.normX,
+            normY: coords.normY,
+            color: "#e11d48",
+            label: "MISS",
+          })
+          newlyMissed = true
+        }
+      }
+      if (newlyMissed) syncLiveAccuracy()
+
+      // Phrase / Full Song completed!
+      if (segElapsed >= phraseDur) {
+        const summary = recordPhraseSummary(pattern)
+        const exactEndSec = subStartSecRef.current + phraseDur
+        const bonus = summary.accuracy >= 92 ? 500 : summary.accuracy >= 78 ? 200 : 0
+        if (bonus > 0) {
+          scoreRef.current += bonus
+          setArcadeScore(scoreRef.current)
+        }
+
+        if (curMode === "songs") {
+          stopPlayback()
+          songSummariesRef.current = [summary]
+          setSongSummaries([summary])
+          const grade = gradeFromAccuracy(summary.accuracy)
+          setProfile((prev) =>
+            recordSongRun({
+              profile: prev,
+              songId: songIdRef.current,
+              accuracy: summary.accuracy,
+              grade,
+              score: scoreRef.current,
+            }),
+          )
+          engine.playFinishChime()
+          setPhase("summary")
+          return
+        }
+
+        if (curMode === "daily") {
+          const nextSummaries = [...dailySummariesRef.current]
+          nextSummaries[phraseIndexRef.current] = summary
+          dailySummariesRef.current = nextSummaries
+          setDailySummaries(nextSummaries)
+
+          if (phraseIndexRef.current + 1 < dailyPatternsRef.current.length) {
+            const nextIdx = phraseIndexRef.current + 1
+            phraseIndexRef.current = nextIdx
+            const nextPattern = dailyPatternsRef.current[nextIdx]
+            if (nextPattern) {
+              if (summary.accuracy >= 75) engine.playPhraseClearChime(transposeRef.current)
+              effectsRef.current?.bannerToast(
+                bonus >= 500 ? `CLEAN! +${bonus} · NEXT!` : `${summary.accuracy}% · GROOVE ON!`,
+                summary.accuracy >= 80 ? "#10b981" : "#fbbf24",
+              )
+              resetPhraseVisuals()
+              setStageIndex(nextIdx)
+              scheduleTransitionAndPhrase({
+                pattern: nextPattern,
+                startSec: exactEndSec,
+                isCountIn: false,
+                phraseIdx: nextIdx,
+                kicker: `Phrase ${nextIdx + 1} / 5`,
+                title: nextPattern.title,
+                tone: "emerald",
+                hasEchoCall: false,
+              })
+              rafRef.current = window.requestAnimationFrame(tick)
+              return
+            }
+          }
+
+          // Finale! All 5 daily phrases finished unbroken!
+          stopPlayback()
+          const savedProfile = recordDailyRun({
+            profile: profileRef.current,
+            dateKey: dailyDateRef.current,
+            todayUtcKey: todayUtc,
+            summaries: nextSummaries,
+          })
+          setProfile(savedProfile)
+          engine.playFinishChime()
+          setPhase("summary")
+          return
+        }
+
+        if (curMode === "endless") {
+          const cur = endlessRef.current
+          const passed = summary.accuracy >= ENDLESS_PASS_ACCURACY
+          if (passed) {
+            const roundPoints = cur.round * 150 + summary.accuracy * 2 + bonus
+            scoreRef.current += roundPoints
+            const nextRound = cur.round + 1
+            const nextPattern = buildEndlessPattern({
+              round: nextRound,
+              seed: endlessSeedRef.current,
+            })
+            if (nextRound % 2 === 1) transposeRef.current = (transposeRef.current + 1) % 6
+            const nextState: EndlessState = {
+              round: nextRound,
+              hearts: cur.hearts,
+              score: scoreRef.current,
+              bpm: nextPattern.bpm,
+              active: true,
+              gameOver: false,
+            }
+            endlessRef.current = nextState
+            setEndless(nextState)
+            setEndlessMaxBpm((prev) => Math.max(prev, nextPattern.bpm))
+            setArcadeScore(scoreRef.current)
+            setEndlessPattern(nextPattern)
+            setProfile((prev) => recordEndlessRun({ profile: prev, round: cur.round, score: scoreRef.current }))
+            engine.playPhraseClearChime(transposeRef.current)
+            effectsRef.current?.bannerToast(`ROUND ${cur.round} CLEAR! +5 BPM`, "#10b981")
+            phraseIndexRef.current += 1
+            resetPhraseVisuals()
+            scheduleTransitionAndPhrase({
+              pattern: nextPattern,
+              startSec: exactEndSec,
+              isCountIn: false,
+              phraseIdx: phraseIndexRef.current,
+              kicker: `Round ${nextRound}`,
+              title: `${nextPattern.bpm} BPM · ${nextPattern.meter}`,
+              tone: "emerald",
+              hasEchoCall: false,
+            })
+            rafRef.current = window.requestAnimationFrame(tick)
+            return
+          }
+
+          // Lost a heart
+          const nextHearts = Math.max(0, cur.hearts - 1)
+          const gameOver = nextHearts === 0
+          const updatedState: EndlessState = {
+            ...cur,
+            hearts: nextHearts,
+            score: scoreRef.current,
+            gameOver,
+          }
+          endlessRef.current = updatedState
+          setEndless(updatedState)
+          setProfile((prev) => recordEndlessRun({ profile: prev, round: cur.round, score: scoreRef.current }))
+
+          if (gameOver) {
+            stopPlayback()
+            setLastStageSummary(summary)
+            setPhase("summary")
+            return
+          }
+
+          effectsRef.current?.bannerToast(`♥ LOST! ${nextHearts} LEFT`, "#f43f5e")
+          setShakeNonce((n) => n + 1)
+          resetPhraseVisuals()
+          const retryChart = buildEndlessPattern({
+            round: cur.round,
+            seed: endlessSeedRef.current + 17 + nextHearts,
+          })
+          setEndlessPattern(retryChart)
+          phraseIndexRef.current += 1
+          scheduleTransitionAndPhrase({
+            pattern: retryChart,
+            startSec: exactEndSec,
+            isCountIn: false,
+            phraseIdx: phraseIndexRef.current,
+            kicker: `Retry Round ${cur.round}`,
+            title: `${nextHearts} Heart${nextHearts === 1 ? "" : "s"} Left`,
+            tone: "amber",
+            hasEchoCall: false,
+          })
+          rafRef.current = window.requestAnimationFrame(tick)
+          return
+        }
+
+        if (curMode === "echo") {
+          const nextEcho = echoRoundRef.current + 1
+          echoRoundRef.current = nextEcho
+          setEchoRound(nextEcho)
+          if (summary.accuracy >= 70) {
+            scoreRef.current += nextEcho * 100 + bonus
+            setArcadeScore(scoreRef.current)
+            engine.playPhraseClearChime(transposeRef.current)
+            effectsRef.current?.bannerToast(`NICE ECHO! ${summary.accuracy}%`, "#38bdf8")
+          } else {
+            effectsRef.current?.bannerToast("LISTEN CLOSE & TRY AGAIN!", "#fbbf24")
+          }
+          if (nextEcho % 3 === 0) transposeRef.current = (transposeRef.current + 1) % 5
+          const nextDiff: Difficulty = nextEcho >= 6 ? "hard" : nextEcho >= 3 ? "medium" : "easy"
+          const nextBpm = Math.min(126, 88 + (nextEcho - 1) * 3)
+          const nextRiff = buildPracticePattern({
+            difficulty: nextDiff,
+            meter: nextEcho % 4 === 0 ? "3/4" : "4/4",
+            focus: "all",
+            bpm: nextBpm,
+            nonce: echoSeedRef.current + nextEcho,
+          })
+          setEchoPattern(nextRiff)
+          phraseIndexRef.current += 1
+          resetPhraseVisuals()
+          scheduleTransitionAndPhrase({
+            pattern: nextRiff,
+            startSec: exactEndSec,
+            isCountIn: false,
+            phraseIdx: phraseIndexRef.current,
+            kicker: `Echo Round ${nextEcho}`,
+            title: "Listen First…",
+            tone: "cyan",
+            hasEchoCall: true,
+          })
+          rafRef.current = window.requestAnimationFrame(tick)
+          return
+        }
+
+        // Practice single-stage finish
+        stopPlayback()
+        setLastStageSummary(summary)
+        setTapMarks(summary.tapMarks)
+        setPhase("result")
+        return
+      }
+
+      rafRef.current = window.requestAnimationFrame(tick)
+    }
+
+    rafRef.current = window.requestAnimationFrame(tick)
+  }
+
+  const handleTap = () => {
+    if (phaseRef.current !== "playing" || subPhaseRef.current !== "play") return
+    const engine = audioRef.current
+    const pattern = activePatternRef.current
+    if (!engine || !pattern) return
+
+    setPadActive(true)
+    setHitFlash(true)
+    if (padTimerRef.current !== null) window.clearTimeout(padTimerRef.current)
+    if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current)
+    padTimerRef.current = window.setTimeout(() => setPadActive(false), 85)
+    hitFlashTimerRef.current = window.setTimeout(() => setHitFlash(false), 95)
+
+    const spec = getMeterSpec(pattern.meter)
+    const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
+    const activeWin = getTimingWindows(profileRef.current.strictTiming)
+    const nowSec = engine.nowSeconds()
+    const rawElapsed = nowSec - subStartSecRef.current
+    const effectiveElapsed = rawElapsed - profileRef.current.audioOffsetMs / 1000
+    const tapTick = effectiveElapsed / secPerTick
+
+    if (tapTick < -spec.ticksPerPulse * 0.5) return
+
+    let bestEvent: RhythmPattern["events"][number] | null = null
+    let bestAbsMs = Number.POSITIVE_INFINITY
+    let bestDeltaMs = 0
+
+    for (const ev of pattern.events) {
+      if (ev.isRest || ev.tiedFromPrev || judgedRef.current.has(ev.id)) continue
+      const targetSec = ev.startTick * secPerTick
+      const deltaMs = (effectiveElapsed - targetSec) * 1000
+      const absMs = Math.abs(deltaMs)
+      if (absMs <= activeWin.missMs && absMs < bestAbsMs) {
+        bestAbsMs = absMs
+        bestDeltaMs = deltaMs
+        bestEvent = ev
+      }
+    }
+
+    if (bestEvent !== null) {
+      lastJudgedTapSecRef.current = nowSec
+      const judgment = classifyTiming(bestDeltaMs, profileRef.current.strictTiming)
+      const roundedDelta = Math.round(bestDeltaMs)
+      judgedRef.current.set(bestEvent.id, {
+        eventId: bestEvent.id,
+        judgment,
+        deltaMs: roundedDelta,
+        skillTag: bestEvent.skillTag,
+      })
+
+      if (profileRef.current.holdMode && bestEvent.sustainTicks >= 12 && judgment !== "miss") {
+        activeHoldRef.current = {
+          eventId: bestEvent.id,
+          pressSec: effectiveElapsed,
+          requiredSec: bestEvent.sustainTicks * secPerTick,
+        }
+      }
+
+      const isBullseye = Math.abs(roundedDelta) <= activeWin.bullseyeMs && judgment === "perfect"
+      if (isBullseye) {
+        setBullseyeIds((prev) => {
+          const next = new Set(prev)
+          next.add(bestEvent.id)
+          return next
+        })
+      }
+
+      const prevMult = getMultiplierForCombo(comboRef.current)
+      if (judgment === "miss") {
+        comboRef.current = 0
+      } else {
+        comboRef.current += 1
+        maxComboRef.current = Math.max(maxComboRef.current, comboRef.current)
+        phraseMaxComboRef.current = Math.max(phraseMaxComboRef.current, comboRef.current)
+        if (comboRef.current % 4 === 0) setComboPopNonce((n) => n + 1)
+      }
+      const mult = getMultiplierForCombo(comboRef.current)
+      if (mult > prevMult && mult >= 3) {
+        effectsRef.current?.bannerToast(
+          mult === 4 ? "⚡ FEVER x4!" : `🔥 COMBO x${mult}!`,
+          mult === 4 ? "#fbbf24" : "#10b981",
+        )
+      }
+
+      const basePts =
+        isBullseye ? 200 : judgment === "perfect" ? 150 : judgment === "good" ? 90 : 40
+      const earned = basePts * mult
+      scoreRef.current += earned
+      phraseScoreRef.current += earned
+      setArcadeScore(scoreRef.current)
+      setCombo(comboRef.current)
+
+      tapMarkIdRef.current += 1
+      tapMarksRef.current = [
+        ...tapMarksRef.current,
+        { id: tapMarkIdRef.current, tick: tapTick, judgment, isStray: false, deltaMs: roundedDelta },
+      ]
+      setTapMarks(tapMarksRef.current)
+      setResultsById((prev) => ({ ...prev, [bestEvent.id]: judgment }))
+
+      const isSongPlay = modeRef.current === "songs"
+      const coords = getNoteNormCoords(
+        bestEvent,
+        pattern.totalTicks,
+        isSongPlay ? true : profileRef.current.melodic,
+      )
+      effectsRef.current?.burstNote({
+        normX: isScrollingActiveRef.current ? SCROLL_HIT_NORM_X : coords.normX,
+        normY: coords.normY,
+        color: isBullseye ? "#f59e0b" : JUDGMENT_META[judgment].stroke,
+        label: isBullseye ? `✦ +${earned}` : `${JUDGMENT_META[judgment].label} +${earned}`,
+        intense: isBullseye || mult >= 4,
+      })
+
+      engine.playTapNote({
+        judgment,
+        soundKit: isSongPlay ? (profileRef.current.soundKit === "woodblock" ? "piano" : profileRef.current.soundKit) : profileRef.current.soundKit,
+        midiNote: bestEvent.midiNote,
+        melodic: isSongPlay ? true : profileRef.current.melodic,
+        bullseye: isBullseye,
+        transposeSemitones: transposeRef.current,
+      })
+      pushFeedback({
+        label: isBullseye ? "✦ BULLSEYE" : JUDGMENT_META[judgment].label,
+        deltaMs: roundedDelta,
+        badgeClass: isBullseye
+          ? "bg-[#FF6B6B]/25 text-[#FF6B6B] border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.45)]"
+          : JUDGMENT_META[judgment].badgeClass,
+      })
+      syncLiveAccuracy()
+      return
+    }
+
+    // 75ms double-bounce guard prevents accidental key chatter from registering as a stray penalty.
+    if (nowSec - lastJudgedTapSecRef.current < 0.075) return
+
+    if (tapTick >= -2 && tapTick <= pattern.totalTicks + 4) {
+      strayCountRef.current += 1
+      comboRef.current = 0
+      setCombo(0)
+      setShakeNonce((n) => n + 1)
+      tapMarkIdRef.current += 1
+      tapMarksRef.current = [
+        ...tapMarksRef.current,
+        { id: tapMarkIdRef.current, tick: tapTick, judgment: "miss", isStray: true, deltaMs: null },
+      ]
+      setTapMarks(tapMarksRef.current)
+      effectsRef.current?.burstNote({
+        normX: isScrollingActiveRef.current
+          ? SCROLL_HIT_NORM_X
+          : Math.max(0.15, Math.min(0.92, tickToStaffX(Math.max(0, tapTick), pattern.totalTicks) / 920)),
+        normY: 0.5,
+        color: "#e11d48",
+        label: "EXTRA",
+      })
+      engine.playTapNote({
+        judgment: "miss",
+        soundKit: profileRef.current.soundKit,
+        midiNote: 64,
+        melodic: false,
+        isStray: true,
+      })
+      pushFeedback({ label: "REST / EXTRA", deltaMs: null, badgeClass: JUDGMENT_META.miss.badgeClass })
+      syncLiveAccuracy()
+    }
+  }
+
+  const handleRelease = () => {
+    const activeHold = activeHoldRef.current
+    if (!activeHold || phaseRef.current !== "playing" || !audioRef.current) return
+    activeHoldRef.current = null
+    const effectiveNow =
+      audioRef.current.nowSeconds() - subStartSecRef.current - profileRef.current.audioOffsetMs / 1000
+    if (effectiveNow - activeHold.pressSec < activeHold.requiredSec * 0.42) {
+      const existing = judgedRef.current.get(activeHold.eventId)
+      if (existing && existing.judgment === "perfect") {
+        judgedRef.current.set(activeHold.eventId, { ...existing, judgment: "good", releasedShort: true })
+        setResultsById((prev) => ({ ...prev, [activeHold.eventId]: "good" }))
+        pushFeedback({ label: "SHORT HOLD", deltaMs: existing.deltaMs, badgeClass: JUDGMENT_META.good.badgeClass })
+        syncLiveAccuracy()
+      }
+    }
+  }
+
+  const startDemoPlayback = async (pattern: RhythmPattern) => {
+    notifyGameAudioStart()
+    stopPlayback()
+    const myRunId = runIdRef.current
+    const engine = audioRef.current ?? new RhythmAudioEngine()
+    audioRef.current = engine
+    engine.setMuted(muted)
+    setPhase("demo")
+    activePatternRef.current = pattern
+    await engine.ensureUnlocked()
+    if (runIdRef.current !== myRunId) return
+
+    const spec = getMeterSpec(pattern.meter)
+    const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
+    const countInTicks = spec.countInPulses * spec.ticksPerPulse
+    const startSec = engine.nowSeconds() + 0.14
+    subStartSecRef.current = startSec
+
+    engine.scheduleDemoPattern({
+      startTimeSec: startSec,
+      pattern,
+      soundKit: modeRef.current === "songs" ? (profileRef.current.soundKit === "woodblock" ? "piano" : profileRef.current.soundKit) : profileRef.current.soundKit,
+      melodic: modeRef.current === "songs" ? true : profileRef.current.melodic,
+      subdivideEighths: profileRef.current.subdivide,
+      backingStyle: profileRef.current.backingStyle,
+      grooveStyle: profileRef.current.grooveStyle,
+    })
+
+    const tick = () => {
+      if (runIdRef.current !== myRunId) return
+      const elapsedSec = engine.nowSeconds() - subStartSecRef.current
+      const tickPos = elapsedSec / secPerTick
+      if (tickPos >= 0 && tickPos < countInTicks) {
+        const nextCountIn = Math.floor(tickPos / spec.ticksPerPulse) + 1
+        if (countInShownRef.current !== nextCountIn) {
+          countInShownRef.current = nextCountIn
+          setCountInBeat(nextCountIn)
+        }
+        if (playheadRef.current) playheadRef.current.setAttribute("opacity", "0")
+      } else {
+        if (countInShownRef.current !== null) {
+          countInShownRef.current = null
+          setCountInBeat(null)
+        }
+        const pt = tickPos - countInTicks
+        if (pt >= 0 && pt <= pattern.totalTicks + 2) {
+          const x = tickToStaffX(Math.min(pattern.totalTicks, Math.max(0, pt)), pattern.totalTicks)
+          if (playheadRef.current) {
+            playheadRef.current.setAttribute("opacity", "1")
+            playheadRef.current.setAttribute("transform", `translate(${x.toFixed(1)}, 0)`)
+          }
+          const nextPulse = pt < pattern.totalTicks ? Math.floor(pt / spec.ticksPerPulse) : null
+          if (activeBeatShownRef.current !== nextPulse) {
+            activeBeatShownRef.current = nextPulse
+            setActiveBeat(nextPulse)
+            if (nextPulse !== null) effectsRef.current?.pulseBeat(0.7, "#38bdf8")
+          }
+        }
+      }
+      if (tickPos >= countInTicks + pattern.totalTicks + 4) {
+        stopPlayback()
+        setPhase(lastStageSummary ? "result" : "ready")
+        return
+      }
+      rafRef.current = window.requestAnimationFrame(tick)
+    }
+    rafRef.current = window.requestAnimationFrame(tick)
+  }
+
+  const startSongRun = (songId = selectedSongId) => {
+    const song = getSongById(songId) ?? SONG_LIBRARY[0]
+    if (!song) return
+    const fullTrack = buildFullSongPattern(song)
+    songIdRef.current = song.id
+    songSummariesRef.current = []
+    setSelectedSongId(song.id)
+    setActiveSongPattern(fullTrack)
+    setCardWish(song.defaultWish)
+    setIncomingCard(null)
+    setSongSummaries([])
+    void runContinuousSession({
+      startMode: "songs",
+      initialPattern: fullTrack,
+      grooveStyle: "neosoul",
+    })
+  }
+
+  const startDailyJam = (dateKey = activeDailyDate) => {
+    const targetDate = dateKey !== "UTC" ? dateKey : getUtcDateKey()
+    const patterns = buildDailyPatterns(targetDate)
+    const dailyGroove = getDailyGrooveStyle(targetDate)
+    dailyDateRef.current = targetDate
+    dailyPatternsRef.current = patterns
+    dailySummariesRef.current = []
+    setActiveDailyDate(targetDate)
+    setDailyPatterns(patterns)
+    setDailySummaries([])
+    setStageIndex(0)
+    const first = patterns[0]
+    if (first) {
+      void runContinuousSession({
+        startMode: "daily",
+        initialPattern: first,
+        grooveStyle: profileRef.current.backingStyle === "groove" ? dailyGroove : profileRef.current.grooveStyle,
+      })
+    }
+  }
+
+  const startEndlessArcade = () => {
+    const seed = Math.floor(Math.random() * 90000) + 100
+    endlessSeedRef.current = seed
+    const first = buildEndlessPattern({ round: 1, seed })
+    const initial: EndlessState = {
+      round: 1,
+      hearts: ENDLESS_MAX_HEARTS,
+      score: 0,
+      bpm: first.bpm,
+      active: true,
+      gameOver: false,
+    }
+    endlessRef.current = initial
+    setEndless(initial)
+    setEndlessMaxBpm(first.bpm)
+    setEndlessPattern(first)
+    void runContinuousSession({
+      startMode: "endless",
+      initialPattern: first,
+      grooveStyle: profileRef.current.grooveStyle,
+    })
+  }
+
+  const startEchoJam = () => {
+    const seed = Math.floor(Math.random() * 90000) + 200
+    echoSeedRef.current = seed
+    echoRoundRef.current = 1
+    setEchoRound(1)
+    const first = buildPracticePattern({
+      difficulty: "easy",
+      meter: "4/4",
+      focus: "all",
+      bpm: 90,
+      nonce: seed,
+    })
+    setEchoPattern(first)
+    void runContinuousSession({
+      startMode: "echo",
+      initialPattern: first,
+      grooveStyle: profileRef.current.grooveStyle,
+    })
+  }
+
+  const refreshPracticeChart = (opts?: {
+    difficulty?: Difficulty
+    meter?: Meter
+    focus?: SkillFocus
+    bpm?: number
+    increment?: boolean
+    autoPlay?: boolean
+  }) => {
+    const diff = opts?.difficulty ?? practiceDifficulty
+    const meter = opts?.meter ?? practiceMeter
+    const focus = opts?.focus ?? practiceFocus
+    const bpm = Math.max(MIN_BPM, Math.min(MAX_BPM, opts?.bpm ?? practiceBpm))
+    const nextNonce = opts?.increment ? practiceNonce + 1 : practiceNonce
+    const chart = buildPracticePattern({ difficulty: diff, meter, focus, bpm, nonce: nextNonce })
+    stopPlayback()
+    setMode("practice")
+    setTab("play")
+    setPracticeDifficulty(diff)
+    setPracticeMeter(meter)
+    setPracticeFocus(focus)
+    setPracticeBpm(bpm)
+    setPracticeNonce(nextNonce)
+    setPracticePattern(chart)
+    setResultsById({})
+    setTapMarks([])
+    setFeedback(null)
+    setLastStageSummary(null)
+    if (opts?.autoPlay) {
+      void runContinuousSession({
+        startMode: "practice",
+        initialPattern: chart,
+        grooveStyle: profileRef.current.grooveStyle,
+      })
+    } else {
+      setPhase("ready")
+    }
+  }
+
+  const toggleMute = () => {
+    const next = !muted
+    setMuted(next)
+    audioRef.current?.setMuted(next)
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (showCalibration || showStudio || tabRef.current !== "play" || event.repeat) return
+      const isActionKey = event.code === "Space" || event.key === "Enter"
+      if (!isActionKey) return
+
+      if (phaseRef.current === "playing") {
+        event.preventDefault()
+        handleTap()
+        return
+      }
+      if (phaseRef.current === "summary" && modeRef.current === "endless" && event.code === "Space") {
+        event.preventDefault()
+        startEndlessArcade()
+        return
+      }
+      if (phaseRef.current === "result" && modeRef.current === "practice" && event.key === "Enter") {
+        event.preventDefault()
+        refreshPracticeChart({ increment: true, autoPlay: true })
+      }
+    }
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space" || event.key === "Enter") handleRelease()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    window.addEventListener("keyup", onKeyUp)
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      window.removeEventListener("keyup", onKeyUp)
+    }
+  })
+
+  const savedDailyEntry = profile.dailyArchive[activeDailyDate]
+  const summaryRows = mode === "daily" ? dailySummaries.filter(Boolean) : []
+  const effectiveSummaryRows =
+    summaryRows.length === 5 ? summaryRows : (savedDailyEntry?.summaries ?? [])
+  const totalSummaryResults = effectiveSummaryRows.flatMap((s) => s.results)
+  const totalSummaryStray = effectiveSummaryRows.reduce((sum, s) => sum + s.strayTaps, 0)
+  const overallAccuracy = computeAccuracy(totalSummaryResults, totalSummaryStray)
+  const overallAvgDelta = computeAvgDeltaMs(totalSummaryResults)
+  const overallMaeMs = computeMaeMs(totalSummaryResults)
+  const overallScore = effectiveSummaryRows.reduce((sum, s) => sum + (s.score ?? 0), 0)
+  const overallGrade = gradeFromAccuracy(overallAccuracy)
+  const overallRank = getMusicianRank({
+    accuracy: overallAccuracy,
+    maeMs: overallMaeMs,
+    avgDeltaMs: overallAvgDelta,
+  })
+  const dailyIssue = getDailyIssueNumber(activeDailyDate)
+  const dailyGroove = getDailyGrooveStyle(activeDailyDate)
+  const overallMaxCombo = effectiveSummaryRows.reduce((max, s) => Math.max(max, s.maxCombo), 0)
+  const mult = getMultiplierForCombo(combo)
+
+  const rivalMarks: GhostRivalMark[] = (() => {
+    if (mode !== "practice" || !incomingDuel || !currentPattern || incomingDuel.o.length === 0) {
+      return []
+    }
+    const secPerTick = getSecondsPerTick(currentPattern.bpm, currentPattern.meter)
+    const playable = currentPattern.events.filter((ev) => !ev.isRest && !ev.tiedFromPrev)
+    return playable.slice(0, incomingDuel.o.length).map((ev, idx) => {
+      const deltaMs = incomingDuel.o[idx] ?? null
+      return { id: idx + 1, tick: ev.startTick + (deltaMs === null ? 0 : deltaMs / 1000 / secPerTick), deltaMs }
+    })
+  })()
+
+  const dailyShareCard =
+    effectiveSummaryRows.length === 5
+      ? formatDailyShareCard({
+          dateLabel: activeDailyDate,
+          summaries: effectiveSummaryRows,
+          streak: profile.streak,
+        })
+      : ""
+  const endlessShareCard = formatEndlessShareCard({
+    round: endless.round,
+    score: arcadeScore,
+    maxBpm: endlessMaxBpm,
+    blindCursor: profile.blindCursor,
+  })
+
+  const handleCopy = async (kind: "score" | "link" | "duel" | "endless") => {
+    let text = ""
+    if (kind === "score") text = dailyShareCard
+    else if (kind === "endless") text = endlessShareCard
+    else if (kind === "duel") {
+      const offsets = lastStageSummary ? lastStageSummary.results.map((r) => r.deltaMs) : []
+      const mae = lastStageSummary ? (computeMaeMs(lastStageSummary.results) ?? 0) : 0
+      const hash = encodeDuelHash({
+        m: practiceMeter,
+        d: practiceDifficulty,
+        f: practiceFocus,
+        b: practiceBpm,
+        n: practiceNonce,
+        l: profile.melodic ? 1 : 0,
+        u: sanitizePlayerName(profile.playerName || "Player"),
+        a: lastStageSummary?.accuracy ?? 0,
+        p: mae,
+        o: offsets,
+      })
+      text = `${window.location.origin}${window.location.pathname}${hash}`
+    } else {
+      const hash = encodeChallengeHash({
+        m: practiceMeter,
+        d: practiceDifficulty,
+        f: practiceFocus,
+        b: practiceBpm,
+        n: practiceNonce,
+        l: profile.melodic ? 1 : 0,
+        t: lastStageSummary?.accuracy,
+      })
+      text = `${window.location.origin}${window.location.pathname}${hash}`
+    }
+    if (!text) return
+    const ok = await copyTextSafe(text)
+    if (ok) {
+      setCopiedState(kind)
+      window.setTimeout(() => setCopiedState("none"), 2200)
+    }
+  }
+
+  const handleDailyPoster = async (downloadOnly: boolean) => {
+    if (effectiveSummaryRows.length !== 5) return
+    const canvas = renderDailyPosterCanvas({
+      dateLabel: activeDailyDate,
+      summaries: effectiveSummaryRows,
+      streak: profile.streak,
+    })
+    const filename = `glisso-daily-${dailyIssue}-${activeDailyDate}.png`
+    if (downloadOnly) {
+      downloadCanvasPng(canvas, filename)
+      return
+    }
+    const status = await copyCanvasImage(canvas, filename)
+    if (status === "copied") {
+      setCopiedState("img")
+      window.setTimeout(() => setCopiedState("none"), 2200)
+    }
+  }
+
+  const activeWin = getTimingWindows(profile.strictTiming)
+  const meterPercent =
+    feedback && feedback.deltaMs !== null
+      ? Math.max(4, Math.min(96, 50 + (feedback.deltaMs / activeWin.missMs) * 46))
+      : 50
+  const countInTotal = currentPattern ? getMeterSpec(currentPattern.meter).countInPulses : 4
+  const comboBorderClass =
+    phase === "playing" && mult === 4
+      ? "ring-2 ring-[#FF6B6B]/80 shadow-[0_0_40px_rgba(255,107,107,0.22)]"
+      : phase === "playing" && mult >= 2
+        ? "ring-1 ring-[#FF6B6B]/45"
+        : ""
+
+  return (
+    <div
+      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-3 text-[#F4F5F6] transition sm:gap-3 sm:p-5 ${comboBorderClass}`}
+    >
+      {/* Studio Popover & Calibration Modal */}
+      {showStudio ? (
+        <StudioSettingsModal
+          profile={profile}
+          onUpdate={updateProfilePref}
+          onOpenCalibration={() => setShowCalibration(true)}
+          onClose={() => setShowStudio(false)}
+        />
+      ) : null}
+
+      {showCalibration ? (
+        <CalibrationModal
+          currentOffsetMs={profile.audioOffsetMs}
+          muted={muted}
+          onSaveOffset={(offsetMs) => updateProfilePref({ audioOffsetMs: offsetMs })}
+          onClose={() => setShowCalibration(false)}
+        />
+      ) : null}
+
+      {/* Clean, Minimal Single-Row Top Navigation Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+        <div className="flex items-center gap-1.5">
+          {(
+            [
+              { label: "Songs", active: tab === "play" && mode === "songs", onClick: () => { stopPlayback(); setShowMoreModes(false); setIncomingCard(null); setTab("play"); setMode("songs"); setPhase("ready") } },
+              { label: "Daily", active: tab === "play" && mode === "daily", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("daily"); setActiveDailyDate(todayUtc); setDailyPatterns(buildDailyPatterns(todayUtc)); setStageIndex(0); setPhase("ready") } },
+              { label: "Practice", active: tab === "play" && mode === "practice", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("practice"); setPhase("ready") } },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className={`rounded-none px-3 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition ${
+                item.active
+                  ? "bg-[#F4F5F6] text-[#12141A]"
+                  : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+
+          {/* Collapsible More Modes Dropdown */}
+          <div ref={moreMenuRef} className="relative">
+            {(() => {
+              const isSecondaryActive =
+                (tab === "play" && (mode === "endless" || mode === "echo")) || tab === "tempo"
+              const moreLabel =
+                tab === "play" && mode === "endless"
+                  ? "Endless"
+                  : tab === "play" && mode === "echo"
+                    ? "Echo"
+                    : tab === "tempo"
+                      ? "Tempo"
+                      : "More"
+              return (
+                <button
+                  type="button"
+                  aria-expanded={showMoreModes}
+                  aria-haspopup="menu"
+                  onClick={() => setShowMoreModes((open) => !open)}
+                  className={`inline-flex items-center gap-1 rounded-none px-2.5 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition ${
+                    isSecondaryActive
+                      ? "bg-[#F4F5F6] text-[#12141A]"
+                      : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
+                  }`}
+                >
+                  <span>{moreLabel}</span>
+                  <span className="text-[10px]" aria-hidden="true">▾</span>
+                </button>
+              )
+            })()}
+            {showMoreModes && (
+              <div
+                role="menu"
+                className="absolute top-full left-0 z-40 mt-1.5 w-60 rounded-none border border-white/20 bg-[#12141A] p-1 shadow-2xl"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    stopPlayback()
+                    setShowMoreModes(false)
+                    setTab("play")
+                    setMode("endless")
+                    if (!endlessPattern) {
+                      setEndlessPattern(buildEndlessPattern({ round: 1, seed: endlessSeedRef.current }))
+                    }
+                    setPhase("ready")
+                  }}
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                    tab === "play" && mode === "endless"
+                      ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
+                      : "text-[#F4F5F6] hover:bg-[#1B1E26]"
+                  }`}
+                >
+                  <span className="text-[11px] font-bold tracking-[0.08em] uppercase">Endless Arcade</span>
+                  <span className="text-[10px] text-[#F4F5F6]/55">3-heart survival · +5 BPM each round</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    stopPlayback()
+                    setShowMoreModes(false)
+                    setTab("play")
+                    setMode("echo")
+                    setPhase("ready")
+                  }}
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                    tab === "play" && mode === "echo"
+                      ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
+                      : "text-[#F4F5F6] hover:bg-[#1B1E26]"
+                  }`}
+                >
+                  <span className="text-[11px] font-bold tracking-[0.08em] uppercase">Echo Jam</span>
+                  <span className="text-[10px] text-[#F4F5F6]/55">Listen first &amp; tap back by ear</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    stopPlayback()
+                    setShowMoreModes(false)
+                    setTab("tempo")
+                  }}
+                  className={`flex w-full flex-col rounded-none px-3 py-2 text-left transition ${
+                    tab === "tempo"
+                      ? "bg-[#FF6B6B]/15 text-[#FF6B6B]"
+                      : "text-[#F4F5F6] hover:bg-[#1B1E26]"
+                  }`}
+                >
+                  <span className="text-[11px] font-bold tracking-[0.08em] uppercase">Blind Tempo Test</span>
+                  <span className="text-[10px] text-[#F4F5F6]/55">Rushing or dragging? 16 beats</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[10.5px] font-bold tracking-[0.12em] uppercase">
+          {profile.streak > 0 && (
+            <span className="border border-[#FF6B6B]/50 bg-[#FF6B6B]/15 px-2 py-0.5 text-[#FF6B6B] tabular-nums" title="Daily streak">
+              🔥 {profile.streak}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              stopPlayback()
+              setShowMoreModes(false)
+              setLeaderboardFocus({
+                board: mode === "songs" ? "song" : mode === "endless" ? "endless" : "daily",
+                boardKey: mode === "songs" ? selectedSongId : mode === "endless" ? "all" : todayUtc,
+              })
+              setTab("leaderboard")
+            }}
+            className={`rounded-none border px-2.5 py-1 transition ${
+              tab === "leaderboard" || tab === "stats" || tab === "archive"
+                ? "border-[#FF6B6B] bg-[#FF6B6B] text-[#12141A]"
+                : "border-white/15 bg-[#1B1E26] text-[#F4F5F6]/80 hover:border-[#FF6B6B] hover:text-white"
+            }`}
+          >
+            Ranks
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowStudio(true)}
+            className="rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white"
+            title="Timing mode, backing groove, instrument kit & latency calibration"
+          >
+            Studio
+          </button>
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? "Unmute sound" : "Mute sound"}
+            title={muted ? "Unmute sound" : "Mute sound"}
+            className="rounded-none border border-white/15 bg-[#1B1E26] px-2 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white"
+          >
+            {muted ? "🔇" : "🔊"}
+          </button>
+        </div>
+      </div>
+
+      {/* Sub-Panels: Tempo Test / Leaderboard / Archive / Stats */}
+      {tab === "tempo" && (
+        <BlindTempoTest
+          audioOffsetMs={profile.audioOffsetMs}
+          muted={muted}
+          bestScore={profile.tempoTestBestScore}
+          bestMae={profile.tempoTestBestMae}
+          playerName={profile.playerName}
+          playerToken={profile.playerToken}
+          strictTiming={profile.strictTiming}
+          onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+          onOpenLeaderboard={(b, key) => {
+            stopPlayback()
+            setLeaderboardFocus({ board: b, boardKey: key })
+            setTab("leaderboard")
+          }}
+          onComplete={(res) =>
+            setProfile((prev) => recordTempoTestRun({ profile: prev, score: res.score, maeMs: res.maeMs }))
+          }
+        />
+      )}
+
+      {(tab === "leaderboard" || tab === "stats" || tab === "archive") && (
+        <div className="my-auto flex flex-col gap-3">
+          <div className="flex justify-center gap-1.5">
+            {(
+              [
+                { id: "leaderboard", label: "Top 50 Ranks" },
+                { id: "stats", label: "My Stats" },
+                { id: "archive", label: "7-Day Archive" },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`rounded-none px-3 py-1 text-xs font-bold transition ${
+                  tab === item.id
+                    ? "bg-[#FF6B6B] text-slate-950"
+                    : "border border-white/15 text-slate-300 hover:border-[#FF6B6B]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === "leaderboard" && (
+            <LeaderboardPanel
+              todayUtc={todayUtc}
+              playerToken={profile.playerToken}
+              initialBoard={leaderboardFocus.board}
+              initialKey={leaderboardFocus.boardKey}
+              onPlayBoard={(b, key) => {
+                stopPlayback()
+                if (b === "song") {
+                  setSelectedSongId(key)
+                  setMode("songs")
+                  setTab("play")
+                  setPhase("ready")
+                } else if (b === "daily") {
+                  setActiveDailyDate(key)
+                  setDailyPatterns(buildDailyPatterns(key))
+                  setStageIndex(0)
+                  setMode("daily")
+                  setTab("play")
+                  setPhase("ready")
+                } else if (b === "endless") {
+                  setMode("endless")
+                  if (!endlessPattern) {
+                    setEndlessPattern(buildEndlessPattern({ round: 1, seed: endlessSeedRef.current }))
+                  }
+                  setTab("play")
+                  setPhase("ready")
+                } else {
+                  setTab("tempo")
+                }
+              }}
+            />
+          )}
+
+          {tab === "archive" && (
+            <DailyArchivePanel
+              todayUtc={todayUtc}
+              activeDate={activeDailyDate}
+              profile={profile}
+              onSelectDate={(dateKey) => startDailyJam(dateKey)}
+            />
+          )}
+
+          {tab === "stats" && (
+            <StatsSkillPanel
+              profile={profile}
+              onDrillFocus={(focus) => refreshPracticeChart({ focus, increment: true })}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Minimal Practice Controls (advanced filters collapsed by default) */}
+      {tab === "play" && mode === "practice" && phase !== "summary" && (
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              {(["easy", "medium", "hard"] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => refreshPracticeChart({ difficulty: tier, increment: true })}
+                  className={`rounded px-2.5 py-1 font-semibold capitalize transition ${
+                    practiceDifficulty === tier
+                      ? "bg-[#FF6B6B] text-slate-950"
+                      : "border border-white/15 text-slate-300 hover:border-[#FF6B6B]"
+                  }`}
+                >
+                  {tier}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="glisso-bpm" className="font-semibold text-slate-400">
+                BPM
+              </label>
+              <input
+                id="glisso-bpm"
+                type="range"
+                min={MIN_BPM}
+                max={MAX_BPM}
+                step={1}
+                value={practiceBpm}
+                onChange={(event) => {
+                  const nextBpm = Number(event.target.value)
+                  setPracticeBpm(nextBpm)
+                  setPracticePattern((prev) => (prev ? { ...prev, bpm: nextBpm } : prev))
+                }}
+                className="w-24 accent-[#FF6B6B]"
+              />
+              <span className="w-7 text-right font-mono font-bold text-[#FF6B6B]">
+                {practiceBpm}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPracticeOptions((open) => !open)}
+              className={`rounded border px-2.5 py-1 font-semibold transition ${
+                showPracticeOptions || practiceMeter !== "4/4" || practiceFocus !== "all"
+                  ? "border-sky-400/60 bg-sky-500/15 text-sky-200"
+                  : "border-white/15 text-slate-300 hover:border-slate-500"
+              }`}
+            >
+              Filters {practiceMeter !== "4/4" || practiceFocus !== "all" ? "• " : ""}
+              {showPracticeOptions ? "▴" : "▾"}
+            </button>
+          </div>
+
+          {showPracticeOptions && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2">
+              <div className="flex items-center gap-1">
+                <span className="mr-1 text-[11px] text-slate-500">Meter:</span>
+                {METERS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => refreshPracticeChart({ meter: m, increment: true })}
+                    className={`rounded px-2 py-0.5 font-mono font-bold transition ${
+                      practiceMeter === m
+                        ? "bg-[#FF6B6B] text-slate-950"
+                        : "border border-white/15 text-slate-300 hover:border-[#FF6B6B]"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 text-[11px] text-slate-500">Focus:</span>
+                {FOCUSES.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => refreshPracticeChart({ focus: item.id, increment: true })}
+                    className={`rounded px-2 py-0.5 font-semibold transition ${
+                      practiceFocus === item.id
+                        ? "bg-sky-400 text-slate-950"
+                        : "border border-white/15 text-slate-300 hover:border-sky-400"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Ghost Duel Banner */}
+      {tab === "play" && mode === "practice" && incomingDuel && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-purple-500/50 bg-purple-500/15 px-3 py-1.5 text-xs text-purple-100">
+          <span>
+            👻 <strong>Ghost Duel vs {incomingDuel.u}</strong> · Beat <strong>{incomingDuel.a}% (±{incomingDuel.p}ms)</strong> on {incomingDuel.m} {incomingDuel.b} BPM · Purple ◆ marks rival hits
+          </span>
+          <button type="button" onClick={() => setIncomingDuel(null)} className="text-purple-200 hover:text-white">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Challenge Banner */}
+      {tab === "play" && mode === "practice" && incomingChallenge && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-200">
+          <span>
+            Friend Challenge: <strong>{incomingChallenge.m}</strong> · {incomingChallenge.d} · {incomingChallenge.b} BPM
+            {typeof incomingChallenge.t === "number" ? ` · Target: ${incomingChallenge.t}%` : ""}
+          </span>
+          <button type="button" onClick={() => setIncomingChallenge(null)} className="text-sky-300 hover:text-white">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* READY Screen — Clean, Focused Songs Picker */}
+      {tab === "play" && phase === "ready" && mode === "songs" && selectedSong && (
+        <div className="my-auto flex flex-col gap-4 py-2">
+          <div className="text-center">
+            <h2 className="nw-display text-2xl font-bold text-[#F4F5F6] sm:text-3xl">
+              {selectedSong.emoji} {selectedSong.title}
+            </h2>
+            <p className="mt-1 text-[11px] tracking-[0.12em] text-[#F4F5F6]/55 uppercase tabular-nums">
+              {selectedSong.meter} · {selectedSong.bpm} BPM · {selectedSong.composer}
+            </p>
+          </div>
+
+          {/* Sharp Industrial Song Picker Strip */}
+          <div className="mx-auto flex w-full max-w-4xl flex-wrap justify-center gap-1.5">
+            {SONG_LIBRARY.map((song) => {
+              const active = song.id === selectedSong.id
+              const best = profile.songBests[song.id]
+              return (
+                <button
+                  key={song.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSongId(song.id)
+                    setCardWish(song.defaultWish)
+                    setActiveSongPattern(null)
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-none border px-3 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#F4F5F6]"
+                      : "border-white/15 bg-[#1B1E26] text-[#F4F5F6]/70 hover:border-white/40 hover:text-white"
+                  }`}
+                >
+                  <span>{song.emoji}</span>
+                  <span>{song.title}</span>
+                  {best && (
+                    <span className="bg-[#FF6B6B] px-1 py-0.5 text-[9px] font-bold text-[#12141A]">
+                      {best.grade}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mx-auto w-full max-w-4xl">
+            <StaffNotation
+              pattern={selectedSong.phrases[0] ?? currentPattern!}
+              resultsById={{}}
+              tapMarks={[]}
+              countInBeat={null}
+              activeBeat={null}
+              melodic={true}
+              compact
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => startSongRun(selectedSong.id)}
+              className="nw-chamfer bg-[#FF6B6B] px-8 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:-translate-y-0.5 hover:bg-[#F4F5F6]"
+            >
+              ▶ Play {selectedSong.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedSong.phrases[0]) void startDemoPlayback(selectedSong.phrases[0])
+              }}
+              className="rounded-none border border-white/20 bg-transparent px-4 py-2.5 text-xs font-medium tracking-[0.12em] text-[#F4F5F6]/85 uppercase transition hover:border-[#FF6B6B] hover:text-white"
+            >
+              Hear Preview
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tab === "play" && phase === "ready" && mode !== "songs" && currentPattern && (
+        <div className="my-auto flex flex-col items-center gap-4 py-2 text-center">
+          <div className="space-y-1">
+            <h2 className="nw-display text-2xl font-bold text-[#F4F5F6] sm:text-3xl">
+              {mode === "daily"
+                ? `Daily Jam #${dailyIssue}`
+                : mode === "endless"
+                  ? "Endless Arcade"
+                  : mode === "echo"
+                    ? "Echo Jam"
+                    : currentPattern.title}
+            </h2>
+            <p className="mx-auto max-w-xl text-[11px] tracking-[0.08em] text-[#F4F5F6]/60 uppercase">
+              {mode === "daily"
+                ? `5 phrases · ${GROOVE_STYLE_LABELS[dailyGroove]} · ${activeDailyDate} (UTC)`
+                : mode === "endless"
+                  ? "Pass 70%+ to climb +5 BPM · 3 hearts"
+                  : mode === "echo"
+                    ? "Listen to 2 bars, then tap it back by ear"
+                    : `${currentPattern.bpm} BPM · ${currentPattern.meter} · ${currentPattern.subtitle}`}
+            </p>
+          </div>
+
+          <div className="w-full max-w-4xl">
+            <StaffNotation
+              pattern={currentPattern}
+              resultsById={{}}
+              tapMarks={[]}
+              rivalMarks={rivalMarks}
+              countInBeat={null}
+              activeBeat={null}
+              melodic={profile.melodic}
+              holdMode={profile.holdMode}
+              compact
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {mode === "daily" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => startDailyJam(activeDailyDate)}
+                  className="rounded-none bg-brand px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:scale-[1.02] hover:bg-brand-hover"
+                >
+                  {savedDailyEntry ? "Replay Daily Jam" : "Play Daily Jam"}
+                </button>
+                {savedDailyEntry && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDailySummaries(savedDailyEntry.summaries)
+                      setPhase("summary")
+                    }}
+                    className="rounded-none border border-emerald-400/50 bg-emerald-500/15 px-4 py-3 text-sm font-semibold text-emerald-200 hover:border-emerald-300"
+                  >
+                    Saved {savedDailyEntry.accuracy}% ({savedDailyEntry.grade})
+                  </button>
+                )}
+              </>
+            )}
+
+            {mode === "endless" && (
+              <button
+                type="button"
+                onClick={startEndlessArcade}
+                className="rounded-none bg-brand px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:scale-[1.02] hover:bg-brand-hover"
+              >
+                Start Endless Arcade
+              </button>
+            )}
+
+            {mode === "echo" && (
+              <button
+                type="button"
+                onClick={startEchoJam}
+                className="rounded-none bg-sky-400 px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-sky-400/20 transition hover:scale-[1.02] hover:bg-sky-300"
+              >
+                Start Echo Jam
+              </button>
+            )}
+
+            {mode === "practice" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runContinuousSession({
+                      startMode: "practice",
+                      initialPattern: currentPattern,
+                      grooveStyle: profile.grooveStyle,
+                    })
+                  }
+                  className="rounded-none bg-brand px-6 py-2.5 text-sm font-black text-slate-950 transition hover:bg-brand-hover"
+                >
+                  Play ({currentPattern.bpm} BPM)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => refreshPracticeChart({ increment: true })}
+                  className="rounded-none border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:border-brand"
+                >
+                  New Pattern
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("link")}
+                  className="rounded-none border border-white/15 px-3.5 py-2.5 text-sm font-semibold text-slate-200 hover:border-sky-400"
+                >
+                  {copiedState === "link" ? "Copied!" : "Share Link"}
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void startDemoPlayback(currentPattern)}
+              className="rounded-none border border-sky-400/50 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition hover:border-sky-300"
+            >
+              Hear Pattern
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* LIVE PLAYING / DEMO / PRACTICE RESULT */}
+      {tab === "play" && (phase === "demo" || phase === "playing" || phase === "result") && currentPattern && (
+        <div className="my-auto flex flex-col gap-2.5">
+          {/* Compact Arcade HUD Bar */}
+          <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-white">
+                {mode === "daily"
+                  ? `Phrase ${stageIndex + 1}/5`
+                  : mode === "songs"
+                    ? `${selectedSong?.emoji ?? "🎵"} ${selectedSong?.title ?? "Song"}`
+                    : mode === "endless"
+                      ? `Round ${endless.round}`
+                      : mode === "echo"
+                        ? `Echo R${echoRound}`
+                        : currentPattern.title}
+              </span>
+              <span className="font-mono text-[#FF6B6B]">
+                {currentPattern.bpm} BPM · {currentPattern.meter}
+              </span>
+              {mode === "endless" && (
+                <span className="text-sm" aria-label={`${endless.hearts} hearts remaining`}>
+                  {Array.from({ length: ENDLESS_MAX_HEARTS }, (_, i) => (
+                    <span key={i} className={i < endless.hearts ? "text-rose-400" : "text-slate-700"}>♥</span>
+                  ))}
+                </span>
+              )}
+              {turnHighlight === "band" && (
+                <span className="rounded bg-sky-500/25 px-2 py-0.5 text-[10px] font-black text-sky-200">
+                  BAND&apos;S TURN
+                </span>
+              )}
+              {turnHighlight === "player" && (
+                <span className="rounded bg-amber-500/25 px-2 py-0.5 text-[10px] font-black text-[#FF6B6B]">
+                  YOUR TURN
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 font-mono">
+              <span className="text-white">
+                <strong className="text-[#FF6B6B]">{arcadeScore.toLocaleString()}</strong> pts
+              </span>
+              <span
+                key={comboPopNonce > 0 ? `mult-${comboPopNonce}` : undefined}
+                className={`rounded px-1.5 py-0.5 text-[11px] font-black ${
+                  mult === 4
+                    ? "glisso-pop bg-[#FF6B6B] text-slate-950"
+                    : mult >= 2
+                      ? "bg-emerald-500/25 text-emerald-300"
+                      : "bg-slate-800 text-slate-400"
+                }`}
+              >
+                {mult === 4 ? "⚡ x4 FEVER" : `x${mult}`}
+              </span>
+              <span className="text-slate-300">
+                Combo <strong className="text-[#FF6B6B]">{combo}</strong>
+              </span>
+              <span className="text-emerald-300 font-bold">
+                {liveAccuracy !== null ? `${liveAccuracy}%` : "—"}
+              </span>
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-4xl">
+            <StaffNotation
+              pattern={currentPattern}
+              resultsById={resultsById}
+              tapMarks={tapMarks}
+              rivalMarks={rivalMarks}
+              bullseyeIds={bullseyeIds}
+              shakeNonce={shakeNonce}
+              playheadRef={playheadRef}
+              scrollTrackRef={scrollTrackRef}
+              effectsRef={effectsRef}
+              scrolling={useScrollingStaff}
+              hitFlash={hitFlash}
+              countInBeat={countInBeat}
+              countInTotal={countInTotal}
+              transitionBanner={transitionBanner}
+              turnHighlight={turnHighlight}
+              activeBeat={activeBeat}
+              melodic={mode === "songs" ? true : profile.melodic}
+              holdMode={mode === "songs" ? false : profile.holdMode}
+              blindCursor={mode === "songs" ? false : profile.blindCursor}
+              isDemo={phase === "demo" || turnHighlight === "band"}
+              onPadDown={phase === "playing" ? handleTap : undefined}
+              onPadUp={phase === "playing" ? handleRelease : undefined}
+            />
+          </div>
+
+          {phase === "demo" ? (
+            <div className="flex justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  stopPlayback()
+                  setPhase(lastStageSummary ? "result" : "ready")
+                }}
+                className="rounded-none border border-white/25 px-4 py-2 text-xs font-semibold text-white hover:border-brand"
+              >
+                Stop Demo
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void runContinuousSession({
+                    startMode: mode,
+                    initialPattern: currentPattern,
+                    grooveStyle: profile.grooveStyle,
+                  })
+                }
+                className="rounded-none bg-brand px-5 py-2 text-xs font-black text-slate-950 hover:bg-brand-hover"
+              >
+                My Turn →
+              </button>
+            </div>
+          ) : phase === "playing" ? (
+            <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
+              <div className="flex w-full items-center gap-3 rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 sm:max-w-xs">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex justify-between text-[10px] font-semibold text-slate-400">
+                    <span>EARLY</span>
+                    <span>0ms</span>
+                    <span>LATE</span>
+                  </div>
+                  <div className="relative h-2 overflow-hidden rounded-full bg-slate-800">
+                    <div className="absolute inset-y-0 left-[24%] right-[24%] bg-amber-500/25" />
+                    <div className="absolute inset-y-0 left-[37%] right-[37%] bg-emerald-500/35" />
+                    <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white/80" />
+                    {feedback && feedback.deltaMs !== null ? (
+                      <div
+                        className="absolute top-0 h-2 w-2 -translate-x-1/2 rounded-full bg-white shadow"
+                        style={{ left: `${meterPercent}%` }}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+                <div className="min-w-[100px] text-right">
+                  {feedback ? (
+                    <span className={`inline-block rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${feedback.badgeClass}`}>
+                      {feedback.label}
+                      {feedback.deltaMs !== null ? ` ${formatSignedMs(feedback.deltaMs)}` : ""}
+                    </span>
+                  ) : (
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {transitionBanner ? "FILL..." : turnHighlight === "band" ? "LISTEN" : "READY"}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onPointerDown={(event) => {
+                  event.preventDefault()
+                  handleTap()
+                }}
+                onPointerUp={(event) => {
+                  event.preventDefault()
+                  handleRelease()
+                }}
+                onPointerCancel={handleRelease}
+                className={`flex h-12 w-full touch-none items-center justify-center gap-2 rounded-none border-2 text-sm font-black tracking-wider uppercase transition sm:max-w-sm ${
+                  padActive
+                    ? "scale-[0.98] border-amber-300 bg-[#FF6B6B] text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.6)]"
+                    : turnHighlight === "band"
+                      ? "border-sky-400/50 bg-sky-950/30 text-sky-200"
+                      : "border-[#FF6B6B]/60 bg-[#1B1E26] text-[#FF6B6B] hover:border-amber-300 hover:bg-slate-800"
+                }`}
+              >
+                <span>
+                  {turnHighlight === "band"
+                    ? "Listening to Band…"
+                    : transitionBanner
+                      ? `Get Ready (${transitionBanner.beatCount}/${transitionBanner.beatTotal})`
+                      : profile.holdMode
+                        ? "HOLD · Space / Tap"
+                        : "TAP · Space / Enter"}
+                </span>
+              </button>
+            </div>
+          ) : (
+            lastStageSummary && (
+              <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 rounded-none border border-white/15 bg-[#1B1E26] px-4 py-3">
+                {mode === "practice" && incomingDuel && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-none border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs">
+                    <span className="font-bold text-purple-100">
+                      {lastStageSummary.accuracy > incomingDuel.a ||
+                      (lastStageSummary.accuracy === incomingDuel.a &&
+                        (computeMaeMs(lastStageSummary.results) ?? 999) < incomingDuel.p)
+                        ? `🏆 YOU BEAT ${incomingDuel.u.toUpperCase()}!`
+                        : lastStageSummary.accuracy === incomingDuel.a
+                          ? `🤝 DEAD HEAT vs ${incomingDuel.u.toUpperCase()}!`
+                          : `👻 ${incomingDuel.u.toUpperCase()} HELD THE CROWN`}
+                    </span>
+                    <span className="font-mono text-purple-200">
+                      You {lastStageSummary.accuracy}% (±{computeMaeMs(lastStageSummary.results) ?? "—"}ms) vs {incomingDuel.u} {incomingDuel.a}% (±{incomingDuel.p}ms)
+                    </span>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xl font-black text-white">{lastStageSummary.accuracy}%</span>
+                      <span className="rounded bg-[#FF6B6B]/15 px-2 py-0.5 text-xs font-bold text-[#FF6B6B]">
+                        {gradeFromAccuracy(lastStageSummary.accuracy)}
+                      </span>
+                      <span className="font-mono text-xs text-slate-300">
+                        {arcadeScore.toLocaleString()} pts · Combo {lastStageSummary.maxCombo}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+                      <span className="text-emerald-300">🟩 {lastStageSummary.counts.perfect}</span>
+                      <span className="text-[#FF6B6B]">🟨 {lastStageSummary.counts.good}</span>
+                      <span className="text-sky-300">🟦 {lastStageSummary.counts.early}</span>
+                      <span className="text-orange-300">🟧 {lastStageSummary.counts.late}</span>
+                      <span className="text-rose-300">
+                        🟥 {lastStageSummary.counts.miss}
+                        {lastStageSummary.strayTaps > 0 ? ` (+${lastStageSummary.strayTaps} extra)` : ""}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void startDemoPlayback(currentPattern)}
+                      className="rounded-none border border-sky-400/60 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-200 hover:border-sky-300"
+                    >
+                      Hear Correct
+                    </button>
+                    <input
+                      type="text"
+                      maxLength={12}
+                      value={profile.playerName}
+                      onChange={(event) => updateProfilePref({ playerName: event.target.value })}
+                      placeholder="Your name"
+                      aria-label="Your handle for Ghost Duel links"
+                      className="w-24 rounded-none border border-white/15 bg-[#12141A] px-2 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-purple-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy("duel")}
+                      className="rounded-none border border-purple-400/60 bg-purple-500/20 px-3 py-2 text-xs font-bold text-purple-100 hover:border-purple-300"
+                    >
+                      {copiedState === "duel" ? "Duel Copied!" : incomingDuel ? "Rematch Link" : "Ghost Duel"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => refreshPracticeChart({ increment: true, autoPlay: true })}
+                      className="rounded-none bg-brand px-4 py-2 text-xs font-black text-slate-950 hover:bg-brand-hover"
+                    >
+                      Next (Enter)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      {/* SUMMARY Screen (Songs Card, Daily Jam Finale & Endless Game Over) */}
+      {tab === "play" && phase === "summary" && (
+        <div className="my-auto flex flex-col items-center gap-3 py-2 text-center">
+          {mode === "songs" && selectedSong ? (
+            (() => {
+              if (incomingCard) {
+                const incomingJudgments: JudgmentKind[] = incomingCard.o.map((d) =>
+                  d === null ? "miss" : classifyTiming(d),
+                )
+                return (
+                  <SongGreetingCardView
+                    song={selectedSong}
+                    variant="incoming"
+                    toName={incomingCard.to}
+                    fromName={incomingCard.fr}
+                    wishText={incomingCard.w}
+                    soundKit={incomingCard.k}
+                    grooveStyle="neosoul"
+                    accuracy={incomingCard.a}
+                    maeMs={incomingCard.p}
+                    score={0}
+                    offsets={incomingCard.o}
+                    judgments={incomingJudgments}
+                    muted={muted}
+                    onCloseIncoming={() => setIncomingCard(null)}
+                    onPlaySong={() => startSongRun(selectedSong.id)}
+                    onPickAnotherSong={() => {
+                      setIncomingCard(null)
+                      setPhase("ready")
+                    }}
+                  />
+                )
+              }
+
+              const rows = songSummaries.filter(Boolean)
+              const allRes = rows.flatMap((s) => s.results)
+              const stray = rows.reduce((sum, s) => sum + s.strayTaps, 0)
+              const acc = computeAccuracy(allRes, stray)
+              const mae = computeMaeMs(allRes) ?? 0
+              const offsets = allRes.map((r) => r.deltaMs)
+              const judgments = allRes.map((r) => r.judgment)
+              return (
+                <div className="flex w-full flex-col items-center gap-3">
+                  <SongGreetingCardView
+                    song={selectedSong}
+                    variant="share"
+                    toName={cardTo}
+                    fromName={cardFrom || profile.playerName || "Me"}
+                    wishText={cardWish}
+                    soundKit={profile.soundKit === "woodblock" ? "piano" : profile.soundKit}
+                    grooveStyle="neosoul"
+                    accuracy={acc}
+                    maeMs={mae}
+                    score={arcadeScore}
+                    offsets={offsets}
+                    judgments={judgments}
+                    muted={muted}
+                    onUpdateMeta={(patch) => {
+                      if (patch.to !== undefined) setCardTo(patch.to)
+                      if (patch.from !== undefined) {
+                        setCardFrom(patch.from)
+                        updateProfilePref({ playerName: patch.from })
+                      }
+                      if (patch.wish !== undefined) setCardWish(patch.wish)
+                    }}
+                    onPlaySong={() => startSongRun(selectedSong.id)}
+                    onPickAnotherSong={() => setPhase("ready")}
+                  />
+                  <LeaderboardSubmitBar
+                    board="song"
+                    boardKey={selectedSong.id}
+                    playerToken={profile.playerToken}
+                    playerName={profile.playerName}
+                    score={arcadeScore}
+                    accuracy={acc}
+                    grade={gradeFromAccuracy(acc)}
+                    maeMs={mae}
+                    strictTiming={profile.strictTiming}
+                    deltas={offsets}
+                    strayTaps={stray}
+                    meta={{ song: selectedSong.title }}
+                    onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+                    onOpenLeaderboard={(b, key) => {
+                      stopPlayback()
+                      setLeaderboardFocus({ board: b, boardKey: key })
+                      setTab("leaderboard")
+                    }}
+                  />
+                </div>
+              )
+            })()
+          ) : mode === "daily" ? (
+            <>
+              <div className="space-y-1">
+                <p className="text-xs font-bold tracking-[0.22em] text-brand uppercase">
+                  Glisso Daily Jam #{dailyIssue} · {activeDailyDate} (UTC)
+                </p>
+                <p className="text-sm font-black tracking-wide" style={{ color: overallRank.accentHex }}>
+                  {overallRank.title}
+                </p>
+                <div className="flex items-baseline justify-center gap-3">
+                  <span className="text-4xl font-black text-white sm:text-5xl">{overallAccuracy}%</span>
+                  <span className="rounded-none bg-[#FF6B6B] px-2.5 py-0.5 text-xl font-black text-slate-950">
+                    {overallGrade}
+                  </span>
+                </div>
+                <p className="font-mono text-xs text-slate-300">
+                  {overallScore > 0 ? `${overallScore.toLocaleString()} pts · ` : ""}
+                  Max Combo {overallMaxCombo}
+                  {overallMaeMs !== null ? ` · ±${overallMaeMs}ms` : ""}
+                  {profile.streak > 0 ? ` · Streak ${profile.streak}` : ""}
+                </p>
+              </div>
+              <pre className="w-full max-w-lg rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
+                {dailyShareCard}
+              </pre>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleDailyPoster(false)}
+                  className="rounded-none bg-brand px-4 py-2.5 text-sm font-black text-slate-950 hover:bg-brand-hover"
+                >
+                  {copiedState === "img" ? "Poster Copied!" : "Copy PNG Poster"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDailyPoster(true)}
+                  className="rounded-none border border-[#FF6B6B]/50 bg-[#FF6B6B]/15 px-3.5 py-2.5 text-sm font-semibold text-[#FF6B6B] hover:border-amber-300"
+                >
+                  Save PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("score")}
+                  className="rounded-none border border-white/25 px-3.5 py-2.5 text-sm font-semibold text-white hover:border-brand"
+                >
+                  {copiedState === "score" ? "Copied!" : "Copy Emoji"}
+                </button>
+                <button
+                  type="button"
+                  onClick={startEndlessArcade}
+                  className="rounded-none border border-emerald-400/60 bg-emerald-500/15 px-3.5 py-2.5 text-sm font-semibold text-emerald-200 hover:border-emerald-300"
+                >
+                  Play Endless
+                </button>
+              </div>
+              <LeaderboardSubmitBar
+                board="daily"
+                boardKey={activeDailyDate}
+                playerToken={profile.playerToken}
+                playerName={profile.playerName}
+                score={overallScore}
+                accuracy={overallAccuracy}
+                grade={overallGrade}
+                maeMs={overallMaeMs ?? 0}
+                strictTiming={profile.strictTiming}
+                deltas={totalSummaryResults.map((r) => r.deltaMs)}
+                strayTaps={totalSummaryStray}
+                meta={{ issue: dailyIssue }}
+                onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+                onOpenLeaderboard={(b, key) => {
+                  stopPlayback()
+                  setLeaderboardFocus({ board: b, boardKey: key })
+                  setTab("leaderboard")
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <div className="space-y-1">
+                <p className="text-xs font-bold tracking-[0.22em] text-emerald-300 uppercase">
+                  Endless Arcade · Run Complete
+                </p>
+                <p className="text-4xl font-black text-white sm:text-5xl">Round {endless.round}</p>
+                <p className="font-mono text-sm text-[#FF6B6B]">
+                  Max {endlessMaxBpm} BPM · {arcadeScore.toLocaleString()} pts
+                </p>
+              </div>
+              <pre className="w-full max-w-md rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
+                {endlessShareCard}
+              </pre>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={startEndlessArcade}
+                  className="rounded-none bg-brand px-6 py-2.5 text-sm font-black text-slate-950 hover:bg-brand-hover"
+                >
+                  Play Again (Space)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy("endless")}
+                  className="rounded-none border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:border-brand"
+                >
+                  {copiedState === "endless" ? "Copied!" : "Copy Result"}
+                </button>
+              </div>
+              <LeaderboardSubmitBar
+                board="endless"
+                boardKey="all"
+                playerToken={profile.playerToken}
+                playerName={profile.playerName}
+                score={arcadeScore}
+                accuracy={lastStageSummary?.accuracy ?? 0}
+                grade={gradeFromAccuracy(lastStageSummary?.accuracy ?? 0)}
+                maeMs={computeMaeMs(lastStageSummary?.results ?? []) ?? 0}
+                strictTiming={profile.strictTiming}
+                deltas={[]}
+                meta={{ round: endless.round, maxBpm: endlessMaxBpm }}
+                onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+                onOpenLeaderboard={(b, key) => {
+                  stopPlayback()
+                  setLeaderboardFocus({ board: b, boardKey: key })
+                  setTab("leaderboard")
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Minimal Footer Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2 text-[10px] tracking-[0.1em] text-[#F4F5F6]/50 uppercase tabular-nums">
+        <span>
+          <span className="text-[#FF6B6B]">✦</span> ±{activeWin.bullseyeMs}ms Bullseye · 🟩 ±{activeWin.perfectMs}ms · 🟨 ±{activeWin.goodMs}ms · {profile.strictTiming ? "Pro Strict" : "Standard"}
+        </span>
+        <span className="text-[#F4F5F6]/45">
+          {profile.backingStyle === "groove" ? GROOVE_STYLE_LABELS[profile.grooveStyle] : "Click"} · Web Audio
+        </span>
+      </div>
+    </div>
+  )
+}

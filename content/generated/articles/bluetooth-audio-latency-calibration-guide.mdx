@@ -1,0 +1,54 @@
+---
+title: "Bluetooth Audio Latency Calibration Guide for Rhythm Games"
+description: "Why Bluetooth headphones cause 120–250ms lag in browser rhythm games, and how to dial in Glisso's 5-second Studio audio offset for pinpoint accuracy."
+seoTitle: "Fix Bluetooth Audio Delay in Glisso | Latency Calibration Guide"
+seoDescription: "Getting late misses on AirPods or Bluetooth headphones? Use Glisso's 5-second Studio calibration tool (-250ms to +250ms) to sync audio and visuals accurately."
+author: Glisso Editorial Team
+datePublished: "2026-12-26"
+dateModified: "2026-12-26"
+lastVerified: "2026-12-26"
+tags:
+  - audio latency
+  - bluetooth delay
+  - studio calibration
+  - glisso
+sources:
+  - title: MDN Web Docs — Web Audio API
+    url: https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API
+  - title: W3C Web Audio API Specification
+    url: https://www.w3.org/TR/webaudio/
+---
+
+If you tap *right on the beat* in a browser rhythm game yet consistently see **`+120 ms` to `+220 ms` LATE** (or unexpected `D` / `C` grades), the problem is almost never your sense of rhythm — it is **wireless audio output latency**.
+
+Modern browsers schedule Web Audio clicks with sub-millisecond internal precision, but Bluetooth codecs buffer audio packets before transmitting them to your earbuds or speaker. Glisso includes a built-in **5-second Studio calibration tool** that compensates anywhere from **`-250 ms` to `+250 ms`**.
+
+## Typical Audio Latency by Output Device
+
+| Audio Output Setup | Typical Delay vs. Visual Staff | Recommended Starting Offset |
+| --- | --- | --- |
+| **Wired 3.5 mm / USB headphones** | `5 – 25 ms` | `0 ms` |
+| **Laptop / phone built-in speakers** | `10 – 45 ms` | `0 ms` to `+20 ms` |
+| **Low-latency 2.4 GHz gaming headset** | `15 – 40 ms` | `0 ms` to `+25 ms` |
+| **Bluetooth earbuds (AAC / SBC)** | `120 – 220 ms` | Measure with Studio calibration |
+| **Bluetooth soundbar / TV speakers** | `150 – 280 ms+` | Wired headphones recommended |
+
+Because every phone, operating system, and Bluetooth codec behaves slightly differently, measuring your own setup once takes less than five seconds and saves automatically inside your browser (`glisso_profile_v2`).
+
+## Step-by-Step: Calibrate in Glisso Studio
+
+1. **Put on the exact headphones or speaker** you plan to play with.
+2. Open the **`Studio`** button on the top-right bar of the game stage.
+3. Click the **Calibrate Audio Offset** button (5-second tap check).
+4. Close your eyes or look away from the screen so you react strictly to the **sound** of the metronome clicks — tap **`Space`** or the calibration button evenly for each click.
+5. Glisso computes the median difference between the hardware clock and your taps, clamps outliers automatically, and saves the offset locally.
+6. Play a quick warm-up run of **Ode to Joy** (`104 BPM`, `4/4`): your timing bar should now center near **`0 ms`** with mostly emerald **Perfect** hits.
+
+## When to Re-Calibrate (and Troubleshooting Tips)
+
+- **Switching devices:** if you calibrate on Bluetooth earbuds and later plug in wired headphones (or switch to laptop speakers), reset your offset back to **`0 ms`** inside **Studio** — otherwise wired taps will register as strongly *Early*.
+- **Use Standard timing first on Bluetooth:** wireless jitter can vary by `±15–25 ms` packet to packet. **Standard** (`±70 ms` Perfect) absorbs minor codec jitter gracefully; save **Pro Strict** (`±42 ms` Perfect) for wired audio or calibrated speakers.
+- **Avoid low-power / battery-saver modes:** mobile battery saver modes throttle JavaScript timers and can briefly interrupt audio output buffering.
+- **Disable unnecessary browser tabs:** heavy video or meeting tabs competing for the audio device can increase buffer length on desktop browsers.
+
+Once your timing bar sits squarely around `0 ms`, try the [16-beat Blind Tempo Test](/tips/fix-rushing-and-dragging-tempo-drills/) to measure your pure internal pulse, or browse all controls in [How to Play Glisso Daily](/how-to-play/how-to-play-glisso-daily/).

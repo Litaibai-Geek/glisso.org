@@ -1,0 +1,74 @@
+{
+  "name": "mini-game-site-template",
+  "private": true,
+  "packageManager": "npm@11.17.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:search-index && next dev",
+    "dev:next": "npm run build:search-index && next dev",
+    "build-local": "npm run build:search-index && next build",
+    "lint": "oxlint --type-aware --type-check",
+    "check:types": "tsc --noEmit --pretty",
+    "check:content": "tsx scripts/check-content.ts",
+    "check:deps": "knip",
+    "check:i18n": "i18n-check -l src/locales -s en -u src -f next-intl",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build:cloudflare-static": "node scripts/build-cloudflare-static.mjs",
+    "verify:cloudflare-static": "node scripts/verify-cloudflare-static.mjs",
+    "verify:cloudflare-static:browser": "node scripts/check-cloudflare-static-browser.mjs",
+    "init:site": "node scripts/init-game-site.mjs",
+    "test:init-site": "node --test scripts/init-game-site.test.mjs",
+    "check:site": "node scripts/check-site.mjs",
+    "check:seo": "node scripts/audit-seo.mjs",
+    "check:seo:output": "node scripts/audit-seo.mjs --out",
+    "seo:record-routes": "node scripts/record-routes.mjs",
+    "test:seo": "node --test scripts/lib/seo-audit.test.mjs",
+    "build:search-index": "node scripts/generate-search-index.mjs",
+    "test:search-index": "node --test scripts/lib/search-index.test.mjs",
+    "restore:static-routes": "node scripts/restore-static-routes.mjs",
+    "db:init:local": "wrangler d1 execute glisso-leaderboard --local --file=./db/leaderboard.sql -c wrangler.static.jsonc",
+    "db:init:remote": "wrangler d1 execute glisso-leaderboard --remote --file=./db/leaderboard.sql -c wrangler.static.jsonc",
+    "deploy:cloudflare": "npm run build:cloudflare-static && wrangler deploy -c wrangler.static.jsonc",
+    "verify:v1:source": "node scripts/check-v1-contract.mjs",
+    "test:v1": "node --test scripts/lib/search-index.test.mjs scripts/lib/seo-audit.test.mjs scripts/init-game-site.test.mjs"
+  },
+  "dependencies": {
+    "@t3-oss/env-nextjs": "^0.13.11",
+    "gray-matter": "^4.0.3",
+    "next": "^16.2.6",
+    "next-intl": "^4.12.0",
+    "next-mdx-remote": "^6.0.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "reading-time": "^1.5.0",
+    "remark-gfm": "^4.0.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@chromatic-com/playwright": "^0.14.2",
+    "@lingual/i18n-check": "^0.9.5",
+    "@playwright/test": "^1.60.0",
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.15",
+    "@vitejs/plugin-react": "^6.0.2",
+    "@vitest/browser-playwright": "^4.1.7",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "knip": "^6.14.2",
+    "oxlint": "^1.63.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "tailwindcss": "^4.3.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.7"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "postcss": {
+    "plugins": {
+      "@tailwindcss/postcss": {}
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "tier-list",
+  "slug": "sample-tier-list",
+  "locale": "en",
+  "gameVersion": "REPLACE_WITH_GAME_VERSION",
+  "lastVerified": "2026-10-28",
+  "reviewStatus": "draft",
+  "sources": [
+    {
+      "title": "REPLACE: official or documented source",
+      "url": "https://example.org/source"
+    }
+  ],
+  "criteria": "REPLACE: Game-version-specific ranking criteria",
+  "entries": [
+    {
+      "name": "REPLACE: Unit or item",
+      "tier": "B",
+      "reason": "REPLACE: Evidence-based reasoning"
+    }
+  ]
+}

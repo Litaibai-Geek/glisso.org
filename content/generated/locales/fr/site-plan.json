@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "fr", "topic": "votre sujet", "description": "Guides et informations de référence indépendants.", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "Prise en main", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "Prise en main", "purpose": "Contenu de test pour vérifier les pages de rubrique et d’article avant publication.", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "Site de contenu prêt à configurer", "title": "Votre site est prêt à personnaliser", "description": "Ajoutez un plan de contenu et des articles vérifiés pour publier vos premiers guides.", "primaryCta": { "label": "Lire le guide de contenu", "href": "/editorial-policy/" } }] }
+}

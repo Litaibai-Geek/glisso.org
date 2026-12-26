@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "zh-tw", "topic": "你的主題", "description": "獨立指南與參考資訊。", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "開始使用", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "開始使用", "purpose": "用於在發布前檢查欄目與文章頁面的測試內容。", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "可設定的內容網站", "title": "你的網站已準備好自訂", "description": "加入內容計畫和已審核文章，即可發布第一批指南。", "primaryCta": { "label": "閱讀內容指南", "href": "/editorial-policy/" } }] }
+}

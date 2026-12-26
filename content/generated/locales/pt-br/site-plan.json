@@ -1,0 +1,6 @@
+{
+  "site": { "name": "Game Guide", "locale": "pt-br", "topic": "seu tema", "description": "Guias independentes e informações de referência.", "generatedAt": "2026-08-23T00:00:00.000Z" },
+  "navigation": [{ "label": "Primeiros passos", "href": "/getting-started/", "pinned": true }],
+  "sections": [{ "slug": "getting-started", "translationKey": "getting-started", "label": "Primeiros passos", "purpose": "Conteúdo de teste para verificar páginas de seção e artigo antes de publicar.", "status": "published" }],
+  "homepage": { "modules": [{ "type": "hero", "kicker": "Site de conteúdo pronto para configurar", "title": "Seu site está pronto para personalizar", "description": "Adicione um plano de conteúdo e artigos revisados para publicar seus primeiros guias.", "primaryCta": { "label": "Ler o guia de conteúdo", "href": "/editorial-policy/" } }] }
+}

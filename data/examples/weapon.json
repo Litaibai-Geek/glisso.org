@@ -1,0 +1,28 @@
+{
+  "kind": "weapon",
+  "slug": "sample-weapon",
+  "locale": "en",
+  "gameVersion": "REPLACE_WITH_GAME_VERSION",
+  "lastVerified": "2026-10-28",
+  "reviewStatus": "draft",
+  "sources": [
+    {
+      "title": "REPLACE: official or documented source",
+      "url": "https://example.org/source"
+    }
+  ],
+  "weapon": {
+    "name": "REPLACE: Weapon name",
+    "category": "REPLACE: Weapon type",
+    "stats": [
+      {
+        "label": "REPLACE: stat",
+        "value": "REPLACE: verified value"
+      }
+    ],
+    "acquisition": [
+      "REPLACE: confirmed acquisition method"
+    ],
+    "upgrades": []
+  }
+}
