@@ -91,6 +91,8 @@ export default async function Index(props: IndexPageProps) {
   const socialImage = SiteConfig.seo.socialImage
     ? absoluteUrl(SiteConfig.seo.socialImage)
     : undefined
+  const disambiguatingDescription =
+    "Independent, 100% free, zero-login, zero-microphone browser rhythm sight reading game and Blind Tempo Test at glisso.org using keyboard or touch input (not a paid subscription or microphone-based instrument platform)."
   const structuredData: Record<string, unknown>[] = [
     generateWebSiteSchema({
       name: SiteConfig.site.name,
@@ -102,6 +104,8 @@ export default async function Index(props: IndexPageProps) {
       logo: SiteConfig.brand.logo
         ? absoluteUrl(SiteConfig.brand.logo)
         : undefined,
+      sameAs: ["https://github.com/Litaibai-Geek/glisso.org"],
+      disambiguatingDescription,
     }),
   ]
   if (gameStageModule) {
@@ -113,6 +117,7 @@ export default async function Index(props: IndexPageProps) {
           gameStageModule.description ??
           plan.site.seoDescription ??
           SiteConfig.site.description,
+        disambiguatingDescription,
         url: absoluteUrl("/", locale),
         genre: "Rhythm / Music Education",
         gamePlatform: ["Web Browser", "Mobile Web", "Chromebook"],
@@ -129,6 +134,14 @@ export default async function Index(props: IndexPageProps) {
           "5-second Studio audio latency calibration for Bluetooth headphones",
           "Downloadable 1200×675 PNG score posters and emoji scorecards",
         ],
+        dateModified: plan.site.generatedAt?.slice(0, 10) ?? "2026-12-26",
+        publisher: {
+          name: SiteConfig.site.name,
+          url: absoluteUrl("/", locale),
+          logo: SiteConfig.brand.logo
+            ? absoluteUrl(SiteConfig.brand.logo)
+            : undefined,
+        },
         image: socialImage,
       }),
     )

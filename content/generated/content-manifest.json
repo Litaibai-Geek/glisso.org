@@ -23,7 +23,8 @@
     "relatedSlugs": [
       "rhythm-sight-reading-tips",
       "bluetooth-audio-latency-calibration-guide",
-      "time-signatures-4-4-3-4-6-8-guide"
+      "time-signatures-4-4-3-4-6-8-guide",
+      "best-free-online-rhythm-sight-reading-games"
     ],
     "pinned": true
   },
@@ -131,6 +132,34 @@
     "evidenceSourceIds": [4, 7],
     "relatedSlugs": [
       "how-to-play-glisso-daily",
+      "fix-rushing-and-dragging-tempo-drills"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "best-free-online-rhythm-sight-reading-games",
+    "translationKey": "best-free-online-rhythm-sight-reading-games",
+    "title": "Best Free Online Rhythm Sight Reading Games & Daily Tempo Tools",
+    "section": "tips",
+    "url": "/tips/best-free-online-rhythm-sight-reading-games/",
+    "primaryKeyword": "free online rhythm sight reading games",
+    "secondaryKeywords": [
+      "daily rhythm game like wordle",
+      "no login rhythm game",
+      "rhythm game comparison",
+      "blind tempo test online"
+    ],
+    "playerQuestion": "What are the best free, no-login browser rhythm sight reading games, daily beat puzzles, and blind tempo tests?",
+    "intent": "commercial",
+    "pageType": "comparison",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 2, 3],
+    "relatedSlugs": [
+      "how-to-play-glisso-daily",
+      "rhythm-sight-reading-tips",
       "fix-rushing-and-dragging-tempo-drills"
     ],
     "pinned": true

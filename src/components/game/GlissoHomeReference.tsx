@@ -45,7 +45,7 @@ const PLAY_MODES = [
   {
     idx: "06",
     name: "Unlimited Practice",
-    badge: "70–140 BPM",
+    badge: "60–150 BPM",
     description:
       "Pick Easy, Medium, or Hard difficulty, choose 4/4, 3/4, or 6/8 time, isolate weak skills, or turn on Pure Read mode with no moving cursor.",
     skill: "Targeted drills, tempo ladder mastery",

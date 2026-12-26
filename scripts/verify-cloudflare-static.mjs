@@ -52,7 +52,7 @@ for (const locale of locales) {
   const indexed = index.entries.map(entry => entry.url).sort()
   assert.deepEqual(indexed, expected, "Search index does not match published articles in " + locale)
 }
-for (const name of ["404.html", "sitemap.xml", "robots.txt", "_redirects", "_headers"]) {
+for (const name of ["404.html", "sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt", "_redirects", "_headers"]) {
   assert.ok(existsSync(path.join(out, name)), "Missing asset: " + name)
 }
 assert.match(readFileSync(path.join(out, "_redirects"), "utf8"),

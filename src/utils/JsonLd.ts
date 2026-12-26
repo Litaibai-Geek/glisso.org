@@ -7,6 +7,7 @@ type Organization = {
   url: string
   logo?: string
   sameAs?: string[]
+  disambiguatingDescription?: string
 }
 
 type Article = {
@@ -36,6 +37,7 @@ export function generateOrganizationSchema(props: Organization) {
     url: props.url,
     logo: props.logo,
     sameAs: props.sameAs,
+    disambiguatingDescription: props.disambiguatingDescription,
   }
 }
 
@@ -112,6 +114,9 @@ export function generateVideoGameSchema(props: {
   gamePlatform?: string[]
   keywords?: string
   featureList?: string[]
+  dateModified?: string
+  publisher?: Organization
+  disambiguatingDescription?: string
 }) {
   return {
     "@context": "https://schema.org",
@@ -119,6 +124,7 @@ export function generateVideoGameSchema(props: {
     name: props.name,
     alternateName: props.alternateName,
     description: props.description,
+    disambiguatingDescription: props.disambiguatingDescription,
     url: props.url,
     applicationCategory: "Game",
     operatingSystem: "Any (Web Browser)",
@@ -127,6 +133,20 @@ export function generateVideoGameSchema(props: {
     genre: props.genre ?? "Casual",
     keywords: props.keywords,
     featureList: props.featureList,
+    dateModified: props.dateModified,
+    publisher: props.publisher
+      ? {
+          "@type": "Organization",
+          name: props.publisher.name,
+          url: props.publisher.url,
+          logo: props.publisher.logo
+            ? {
+                "@type": "ImageObject",
+                url: props.publisher.logo,
+              }
+            : undefined,
+        }
+      : undefined,
     image: props.image,
     isAccessibleForFree: true,
     offers: {

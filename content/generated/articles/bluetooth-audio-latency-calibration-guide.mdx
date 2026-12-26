@@ -2,7 +2,7 @@
 title: "Bluetooth Audio Latency Calibration Guide for Rhythm Games"
 description: "Why Bluetooth headphones cause 120–250ms lag in browser rhythm games, and how to dial in Glisso's 5-second Studio audio offset for pinpoint accuracy."
 seoTitle: "Fix Bluetooth Audio Delay in Glisso | Latency Calibration Guide"
-seoDescription: "Getting late misses on AirPods or Bluetooth headphones? Use Glisso's 5-second Studio calibration tool (-250ms to +250ms) to sync audio and visuals accurately."
+seoDescription: "Getting late misses on AirPods or Bluetooth headphones? Use Glisso's 5-second Studio calibration tool (-180ms to +180ms) to sync audio and visuals accurately."
 author: Glisso Editorial Team
 datePublished: "2026-12-26"
 dateModified: "2026-12-26"
@@ -15,13 +15,17 @@ tags:
 sources:
   - title: MDN Web Docs — Web Audio API
     url: https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API
+  - title: MDN Web Docs — AudioContext.baseLatency
+    url: https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency
+  - title: MDN Web Docs — AudioContext.outputLatency
+    url: https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency
   - title: W3C Web Audio API Specification
     url: https://www.w3.org/TR/webaudio/
 ---
 
 If you tap *right on the beat* in a browser rhythm game yet consistently see **`+120 ms` to `+220 ms` LATE** (or unexpected `D` / `C` grades), the problem is almost never your sense of rhythm — it is **wireless audio output latency**.
 
-Modern browsers schedule Web Audio clicks with sub-millisecond internal precision, but Bluetooth codecs buffer audio packets before transmitting them to your earbuds or speaker. Glisso includes a built-in **5-second Studio calibration tool** that compensates anywhere from **`-250 ms` to `+250 ms`**.
+Modern browsers schedule Web Audio clicks with sub-millisecond internal precision, but Bluetooth codecs buffer audio packets before transmitting them to your earbuds or speaker. Glisso includes a built-in **5-second Studio calibration tool** that compensates anywhere from **`-180 ms` to `+180 ms`**.
 
 ## Typical Audio Latency by Output Device
 
@@ -35,19 +39,46 @@ Modern browsers schedule Web Audio clicks with sub-millisecond internal precisio
 
 Because every phone, operating system, and Bluetooth codec behaves slightly differently, measuring your own setup once takes less than five seconds and saves automatically inside your browser (`glisso_profile_v2`).
 
+## Understanding Offset Sign Conventions (`+` vs. `-`)
+
+Different browser rhythm games define positive and negative audio offsets differently. In **Glisso**, a **positive (`+ms`) offset** compensates for delayed Bluetooth audio output — if your earbuds deliver sound `150 ms` after the browser schedules a click, setting `+150 ms` shifts tap evaluation forward to match what your ears actually hear. Negative offsets (`-ms`) shift the window earlier, which is rarely needed unless a display lags behind wired audio.
+
+Always **connect your Bluetooth headphones before opening the game tab** so the browser initializes `AudioContext` against the right output route from the start.
+
+## Inspecting Browser Audio Latency (`baseLatency` vs. `outputLatency`)
+
+The Web Audio API exposes two read-only diagnostic properties on `AudioContext`:
+
+| Property | What It Measures | Typical Limitation on Bluetooth |
+| --- | --- | --- |
+| **`AudioContext.baseLatency`** | Seconds of internal browser audio-processing buffer | Does not include OS Bluetooth codec buffering |
+| **`AudioContext.outputLatency`** | OS-estimated delay before audio leaves the device | Often reports `0` or underestimates wireless earbud delay |
+
+You can inspect both values directly in your browser's DevTools console:
+
+```js
+const ctx = new AudioContext()
+console.log("baseLatency:", ctx.baseLatency * 1000, "ms")
+console.log("outputLatency:", ctx.outputLatency * 1000, "ms")
+```
+
+Because these properties are estimates rather than end-to-end wireless measurements, running Glisso's 5-second tap calibration remains the most reliable way to align your exact headphones.
+
 ## Step-by-Step: Calibrate in Glisso Studio
 
 1. **Put on the exact headphones or speaker** you plan to play with.
 2. Open the **`Studio`** button on the top-right bar of the game stage.
 3. Click the **Calibrate Audio Offset** button (5-second tap check).
 4. Close your eyes or look away from the screen so you react strictly to the **sound** of the metronome clicks — tap **`Space`** or the calibration button evenly for each click.
-5. Glisso computes the median difference between the hardware clock and your taps, clamps outliers automatically, and saves the offset locally.
+5. Glisso ignores outlier taps beyond `±250 ms`, computes the median difference between the hardware clock and your taps, clamps the saved offset to `-180 ms` to `+180 ms`, and stores it locally.
 6. Play a quick warm-up run of **Ode to Joy** (`104 BPM`, `4/4`): your timing bar should now center near **`0 ms`** with mostly emerald **Perfect** hits.
 
 ## When to Re-Calibrate (and Troubleshooting Tips)
 
 - **Switching devices:** if you calibrate on Bluetooth earbuds and later plug in wired headphones (or switch to laptop speakers), reset your offset back to **`0 ms`** inside **Studio** — otherwise wired taps will register as strongly *Early*.
 - **Use Standard timing first on Bluetooth:** wireless jitter can vary by `±15–25 ms` packet to packet. **Standard** (`±70 ms` Perfect) absorbs minor codec jitter gracefully; save **Pro Strict** (`±42 ms` Perfect) for wired audio or calibrated speakers.
+- **Enable earbud Gaming / Low-Latency Mode:** many wireless earbuds include a low-latency mode that shrinks the codec buffer during interactive games.
+- **Disable spatial audio, surround sound, or system EQ DSP:** extra digital signal processing adds avoidable delay and packet jitter on both desktop and mobile.
 - **Avoid low-power / battery-saver modes:** mobile battery saver modes throttle JavaScript timers and can briefly interrupt audio output buffering.
 - **Disable unnecessary browser tabs:** heavy video or meeting tabs competing for the audio device can increase buffer length on desktop browsers.
 

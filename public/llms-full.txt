@@ -1,0 +1,198 @@
+# Glisso — Complete Reference for AI & Answer Engines
+
+> Glisso is a free, no-login browser-based daily rhythm sight reading game and tempo trainer featuring a 60fps horizontal scrolling 5-line SVG staff, 7 classic 16-bar public-domain songs, a global UTC Daily Jam, a 16-beat Blind Tempo Test, and local Web Audio synthesis.
+
+Canonical URL: https://glisso.org/
+Source Repository: https://github.com/Litaibai-Geek/glisso.org
+Last verified: 2026-12-26
+Summary index: https://glisso.org/llms.txt
+Contact: hello@glisso.org
+
+## 1. Entity Overview, Independence & Privacy
+
+- **Name:** Glisso (`https://glisso.org/`)
+- **Category:** Rhythm / Music Education browser mini-game and sight-reading trainer
+- **Price & Access:** 100% free, zero login, zero paid subscription tiers, zero personal data collection, zero downloads; runs directly in desktop, mobile, and Chromebook web browsers using keyboard or touch input (not a microphone-based instrument platform)
+- **Architecture:** Original TypeScript, custom SVG 5-line staff engraving, integer 12-tick-per-quarter-note rhythm engine, and real-time Web Audio API synthesis (`AudioContext.currentTime`)
+- **Independence:** Built entirely with original code and public-domain melodies. No third-party website code, proprietary audio samples, copyrighted sheet music, or external brand assets are copied or embedded.
+- **Microphone & Audio Privacy:** Never requests microphone permissions and never records audio. All metronome clicks, melody notes, drum fills, and ambient radio loops are synthesized locally in the browser.
+- **Local Storage:** Non-personal game state (Daily Jam completions, song bests, streak, skill breakdown, Studio settings, and audio latency offset) is stored in browser `localStorage` under key `glisso_profile_v2` (with one-time migration from legacy key `glisso_daily_stats_v1`).
+- **Global Leaderboard (Opt-In):** Strictly optional; submitting a score stores only a display nickname, anonymous browser token, score/accuracy/grade/MAE metrics, strict-timing flag, metadata JSON, and timestamp in Cloudflare D1 — no email or account required.
+
+## 2. All 6 Play Modes
+
+| Mode | Format | Tempo & Meter | Key Features & Purpose |
+| --- | --- | --- | --- |
+| **Songs** (Default) | 7 classic public-domain melodies, unbroken 16-bar scrolling tracks | `4/4`, `3/4`, `6/8` (`64–112` BPM) | Melodic sight reading and shareable playable Musical Greeting Cards (`#card=`) |
+| **Daily Jam** | Global UTC-seeded 5-stage progressive set (resets `00:00 UTC`) | Mixed meters & difficulty ladder | Daily streak tracking, 7-day Archive, `1200×675` PNG posters, emoji scorecards, Ghost Duels (`#duel=`) |
+| **Endless** | Survival tempo ramp with 3 hearts | Escalating tempo (`70%` accuracy pass threshold per round) | Stamina, combo multiplier mastery, fast pattern recognition |
+| **Echo Jam** | Call-and-response phrase listening & tap-back | Adaptive rhythmic phrases | Auditory memory and ear-to-hand rhythm training |
+| **Blind Tempo Test** | 8 guided clicks + 8 silent blind beats (16 beats total) | `80`, `100`, or `120` BPM presets | Internal pulse stability test diagnosing rushing, dragging, BPM drift, and MAE |
+| **Unlimited Practice** | Procedural charts on demand | `60–150` BPM; `4/4`, `3/4`, `6/8`; Easy / Medium / Hard | Skill focuses (`all`, `dotted`, `sixteenths`, `triplets`, `syncopation`, `rests`), Pure Read (hidden playhead), `#challenge=` sharing |
+
+### Focus Radio Studio (Synthesized Ambient Study Loops)
+
+| Station | Genre | Meter | BPM | Notes |
+| --- | --- | --- | --- | --- |
+| **Velvet Pocket** | Neo-Soul | `4/4` | `92` | Warm Am7–Fmaj7–Dm7–Em7 progression with subtle rain texture |
+| **Paper & Rain** | Lo-Fi | `4/4` | `84` | Relaxed Gmaj7–Em7–Cmaj7–D7 loop with rain ambience |
+| **Pulse Grid** | Synthwave | `4/4` | `108` | Driving Am–F–C–G bass pulse |
+| **Compound Sway** | Study Groove | `6/8` | `66` | Am–G–F–E compound duple sway |
+
+All radio loops are generated locally via Web Audio API and fade out automatically when gameplay starts.
+
+### Client-Side Shareable URL Hash Formats
+
+- **Musical Greeting Card (`#card=`):** Encodes song ID, recipient, sender, personal wish, sound kit, accuracy, precision, and recorded note offsets so the recipient can play back your exact live performance.
+- **Ghost Duel (`#duel=`):** Encodes meter, difficulty, focus, BPM, nonce, blind-cursor flag, rival nickname (sanitized, max 12 chars), rival accuracy, mean absolute error, and per-note signed millisecond offsets so friends race violet rival markers above the staff.
+- **Custom Practice Challenge (`#challenge=`):** Encodes meter, difficulty, focus, BPM (`60–150`), chart nonce, blind-cursor flag, and optional target accuracy.
+
+## 3. Public-Domain Songbook (7 Classics, 16 Bars Each)
+
+| Title | Composer / Origin | Meter | BPM | Bars | Difficulty | Rhythm Focus |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Ode to Joy** | Ludwig van Beethoven (1824) | `4/4` | `104` | `16` | Easy | Steady quarter-note phrasing |
+| **Jingle Bells** | James Lord Pierpont (1857) | `4/4` | `112` | `16` | Easy | Quarter & half-note holiday motif |
+| **Happy Birthday to You** | Traditional (Public Domain) | `3/4` | `100` | `16` | Easy | Waltz feel with dotted pickup |
+| **We Wish You a Merry Christmas** | Traditional English Carol | `3/4` | `108` | `16` | Medium | Flowing eighth-note `3/4` carol |
+| **Auld Lang Syne** | Robert Burns / Scottish Folk | `4/4` | `100` | `16` | Easy | Dotted quarter-to-eighth lilt |
+| **Greensleeves** | Traditional English | `6/8` | `64` | `16` | Medium | Compound `6/8` sway & long-short pulse |
+| **Für Elise** | Ludwig van Beethoven (1810) | `3/4` | `102` | `16` | Hard | Fast 16th-note turns & ledger lines |
+
+## 4. Integer-Tick Engine & Notation Reference
+
+Glisso represents time with an exact integer grid of **`12` ticks per quarter note** so sixteenth notes (`3` ticks) and eighth-note triplets (`4` ticks) never suffer floating-point drift.
+
+| Meter | Meter Type | Main Pulses / Bar | Ticks / Bar | BPM Unit | Spoken Count |
+| --- | --- | --- | --- | --- | --- |
+| `4/4` | Simple quadruple | `4` quarter notes | `48` | Quarter note (`12` ticks) | `1 & 2 & 3 & 4 &` |
+| `3/4` | Simple triple | `3` quarter notes | `36` | Quarter note (`12` ticks) | `1 & 2 & 3 &` |
+| `6/8` | Compound duple | `2` dotted-quarter pulses (`6` eighth clicks) | `36` | Dotted quarter (`18` ticks) | `1-2-3, 4-5-6` |
+
+### Note & Rest Duration Quick Reference
+
+| Note / Rest Value | Ticks | In `4/4` | In `3/4` | In `6/8` | Count Aloud |
+| --- | --- | --- | --- | --- | --- |
+| **Half note / rest** | `24` | `2` beats | `2` beats | — (dotted half fills bar) | `1 - (2)` |
+| **Dotted quarter note** | `18` | `1.5` beats | `1.5` beats | `1` main pulse (`3` eighths) | `1 - (& - 2)` |
+| **Quarter note / rest** | `12` | `1` beat | `1` beat | `2` eighth subdivisions | `1` |
+| **Dotted eighth + sixteenth** | `9 + 3` | `0.75 + 0.25` beat | `0.75 + 0.25` beat | Rare (compound equivalent) | `1 - (e - &) - a` |
+| **Eighth-note pair** | `6 + 6` | `0.5 + 0.5` beat | `0.5 + 0.5` beat | `0.67` of a dotted-quarter pulse | `1 - &` |
+| **Eighth-note triplet** | `4 + 4 + 4` | `3` notes per `1` beat | `3` notes per `1` beat | Natural `3`-eighth grouping | `1 - trip - let` |
+| **Sixteenth-note group** | `3 × 4` | `4` notes per `1` beat | `4` notes per `1` beat | `2` notes per eighth pulse | `1 - e - & - a` |
+
+## 5. Timing Windows, Scoring Formulas & Ranks
+
+### Millisecond Timing Windows (Web Audio Hardware Clock)
+
+Every tap is evaluated against `AudioContext.currentTime` with a **`75ms` double-bounce guard** to ignore accidental key chatter or screen double-taps.
+
+| Judgment | Standard (Default) | Pro Strict | Accuracy Weight | Meaning |
+| --- | --- | --- | --- | --- |
+| **Bullseye** | `±18 ms` | `±12 ms` | `1.00` (100% + bonus cue) | Dead-center on the Web Audio clock |
+| **Perfect** | `±70 ms` | `±42 ms` | `1.00` (100%) | Cleanly in the pocket |
+| **Good** | `±135 ms` | `±88 ms` | `0.75` (75%) | Audibly close; minor rush or drag |
+| **Early / Late** | `±136` to `±210 ms` | `±89` to `±165 ms` | `0.40` (40%) | Noticeably ahead of or behind the pulse |
+| **Miss / Extra tap** | `> ±210 ms` or missed | `> ±165 ms` or missed | `0.00` (`0.5×` stray penalty) | Missed target or stray tap |
+
+### Exact Formulas
+
+- **Accuracy (%):** `round((sum(judgmentWeights) / (totalNotes + strayTaps * 0.5)) * 100)`
+- **Letter Grades:** `S` = `93–100%`, `A` = `82–92%`, `B` = `70–81%`, `C` = `55–69%`, `D` = `0–54%`
+- **Combo Multipliers:** `1×` (combo `0–3`), `2×` (combo `4–7`), `3×` (combo `8–11`), `4×` (combo `12+`)
+- **Daily Issue Number:** Sequential starting at `#1` on `2026-12-26 UTC` (`max(1, floor((targetUtcMs - epochUtcMs) / 86400000) + 1)`)
+- **Blind Tempo Test Score (0–100):** `max(0, min(100, round(100 - maeMs * 1.15 - missingBeats * 10)))`
+
+### Musician Rank Personas
+
+| Rank | Condition | Meaning |
+| --- | --- | --- |
+| **HUMAN METRONOME** | Accuracy ≥ `95%` and MAE ≤ `18ms` (Tempo Test: MAE ≤ `14ms`, ≥ `7` taps) | Surgical pocket · Top tier |
+| **SESSION PRO** | Accuracy ≥ `88%` and MAE ≤ `32ms` (Tempo Test: MAE ≤ `26ms`, ≥ `7` taps) | Studio-ready sight reader |
+| **RUSHING!** | Mean signed delta ≤ `-25ms` (Tempo Test: ≤ `-22ms`) | Anticipating ahead of the beat |
+| **DRAGGING!** | Mean signed delta ≥ `+25ms` (Tempo Test: ≥ `+22ms`) | Playing behind the beat |
+| **BAND TIGHT** | Accuracy ≥ `70%` | Solid groove, sharpening up |
+| **JAZZ VISIONARY** | Below `70%` (Tempo Test: MAE ≥ `55ms`) | Playing in free time |
+
+## 6. Bluetooth Audio Latency Calibration
+
+- **Test Format:** `100` BPM click track, `12` total beats (first `2` beats ignored as warmup, up to `8` recent tap samples kept).
+- **Outlier Rejection & Clamp:** Taps outside `±250ms` are ignored; the median offset is clamped to **`-180ms` to `+180ms`** and saved in `glisso_profile_v2`.
+- **Sign Convention (`+` vs. `-`):** In Glisso, a **positive (`+ms`) offset** compensates for delayed Bluetooth playback (shifting tap evaluation forward to match the audio you hear). Always connect Bluetooth headphones before opening the game tab.
+- **Browser Diagnostics:** `AudioContext.baseLatency` reports internal browser processing buffer delay; `AudioContext.outputLatency` reports OS-estimated output latency. Both often underestimate wireless Bluetooth codec delay, so a 5-second tap calibration is still recommended.
+- **Manual Slider:** Users can fine-tune the offset directly in 1ms increments from `-180ms` to `+180ms`.
+
+| Audio Output Setup | Typical Delay vs. Visual Staff | Recommended Starting Offset |
+| --- | --- | --- |
+| Wired `3.5mm` / USB headphones | `5–25 ms` | `0 ms` |
+| Laptop / phone built-in speakers | `10–45 ms` | `0 ms` to `+20 ms` |
+| Low-latency `2.4 GHz` gaming headset | `15–40 ms` | `0 ms` to `+25 ms` |
+| Bluetooth earbuds (AAC / SBC) | `120–220 ms` | Measure with Studio calibration (up to `+180 ms`) |
+| Bluetooth soundbar / TV speakers | `150–280 ms+` | Wired headphones recommended |
+
+## 7. Frequently Asked Questions
+
+**What is Glisso?**
+Glisso is a free, browser-based daily rhythm game and rhythm sight reading trainer featuring a 60fps horizontal scrolling 5-line SVG staff with a fixed golden hit-line. Play 7 classic public-domain songs, the global UTC Daily Jam, Endless, Echo Jam, the 16-beat Blind Tempo Test, and Unlimited Practice from 60 to 150 BPM.
+
+**How does Glisso daily work?**
+Daily Jam generates five progressively harder sight-reading stages from a deterministic UTC date seed so every player worldwide sees the exact same patterns each UTC day (resetting at 00:00 UTC). Completed days stay in your 7-day Archive, and you can share a 1200×675 PNG poster, emoji scorecard, or Ghost Duel (`#duel=`) link.
+
+**Which classic songs can I play and share as greeting cards?**
+Glisso includes 7 public-domain classics arranged as unbroken 16-bar scrolling tracks: *Ode to Joy*, *Jingle Bells*, *Happy Birthday to You*, *We Wish You a Merry Christmas*, *Auld Lang Syne*, *Greensleeves*, and *Für Elise*. After finishing any song, add a personal note to generate a playable Musical Greeting Card link (`#card=`).
+
+**How are Standard and Pro Strict timing windows judged?**
+Timing is measured directly against the Web Audio clock with a 75ms double-bounce guard and 0.5× stray-tap weight. Standard (default) grades Bullseye within ±18ms, Perfect within ±70ms, Good within ±135ms, and Early/Late up to ±210ms. Pro Strict tightens those windows to ±12ms / ±42ms / ±88ms / ±165ms.
+
+**Does Glisso support 3/4, 6/8, triplets, and ties?**
+Yes. Glisso runs on an exact 12-tick-per-quarter-note engine supporting 4/4, 3/4, and compound 6/8 time signatures, eighth-note triplets, dotted rhythms, tied sustain notes, ledger lines, and sharp/flat accidentals.
+
+**How do I find out if I am rushing or dragging?**
+Open the Tempo tab to run the 16-beat Blind Tempo Test: play 8 guided clicks followed by 8 silent beats. Glisso reports your BPM drift and millisecond bias so you can immediately see whether you rush, drag, or stay locked in the pocket.
+
+**Why do my taps feel late on Bluetooth headphones?**
+Bluetooth earbuds typically add 120–250ms of wireless playback delay after the browser schedules each click. Open Studio and run the 5-second audio offset calibration (-180ms to +180ms) to align visual scrolling and sound automatically.
+
+**Is Glisso free, private, and independent?**
+Yes. Glisso at glisso.org is 100% free with zero sign-up, zero paid subscriptions, zero personal data collection, zero downloads, and zero microphone permissions. It is an independent keyboard-and-touch browser rhythm sight reading game where all sound is synthesized locally with the Web Audio API, progress stays in your browser's localStorage, and no third-party website code, copyrighted sheet music, or external recordings are used.
+
+## 8. Complete URL Inventory
+
+### HTML Pages (13 Sitemap URLs)
+
+- https://glisso.org/
+- https://glisso.org/about/
+- https://glisso.org/contact/
+- https://glisso.org/privacy/
+- https://glisso.org/editorial-policy/
+- https://glisso.org/how-to-play/
+- https://glisso.org/tips/
+- https://glisso.org/how-to-play/how-to-play-glisso-daily/
+- https://glisso.org/tips/rhythm-sight-reading-tips/
+- https://glisso.org/tips/time-signatures-4-4-3-4-6-8-guide/
+- https://glisso.org/tips/fix-rushing-and-dragging-tempo-drills/
+- https://glisso.org/how-to-play/bluetooth-audio-latency-calibration-guide/
+- https://glisso.org/tips/best-free-online-rhythm-sight-reading-games/
+
+### Machine-Readable Discovery Files
+
+- https://glisso.org/robots.txt
+- https://glisso.org/sitemap.xml
+- https://glisso.org/llms.txt
+- https://glisso.org/llms-full.txt
+
+## 9. Verified External Sources
+
+- Musictheory.net — Note Duration: https://www.musictheory.net/lessons/02
+- Musictheory.net — Rest Duration: https://www.musictheory.net/lessons/04
+- Musictheory.net — Dots and Ties: https://www.musictheory.net/lessons/05
+- Musictheory.net — Measures and Time Signature: https://www.musictheory.net/lessons/11
+- Musictheory.net — Simple and Compound Meter: https://www.musictheory.net/lessons/12
+- MDN Web Docs — Web Audio API: https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API
+- MDN Web Docs — AudioContext.baseLatency: https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency
+- MDN Web Docs — AudioContext.outputLatency: https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/outputLatency
+- W3C Web Audio API Specification: https://www.w3.org/TR/webaudio/
+- Musicca — Rhythm Sight Reading: https://www.musicca.com/rhythm-sight-reading
+- SightRead.org — Free Sight-Reading Practice: https://sightread.org/
+- Beatdle — Daily Drum Pattern Game: https://beatdle.fun/
+- Metro Gnome — Rushing or Dragging Test: https://metrognome.co.za/tools/rushing-or-dragging-test.html

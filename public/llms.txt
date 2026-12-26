@@ -1,0 +1,57 @@
+# Glisso
+
+> Glisso is a free, no-login browser-based daily rhythm sight reading game and tempo trainer featuring a 60fps horizontal scrolling 5-line SVG staff, 7 classic 16-bar public-domain songs, a global UTC Daily Jam, a 16-beat Blind Tempo Test, and local Web Audio synthesis.
+
+Canonical URL: https://glisso.org/
+Source Repository: https://github.com/Litaibai-Geek/glisso.org
+Last verified: 2026-12-26
+Full reference: https://glisso.org/llms-full.txt
+
+## Core Play Modes
+
+- **Songs (Default):** 7 classic public-domain melodies arranged as unbroken 16-bar scrolling tracks (*Ode to Joy*, *Jingle Bells*, *Happy Birthday to You*, *We Wish You a Merry Christmas*, *Auld Lang Syne*, *Greensleeves*, *Für Elise*). Finish any song to share a playable Musical Greeting Card (`#card=`).
+- **Daily Jam:** Global UTC-seeded 5-stage progressive sight-reading set resetting daily at `00:00 UTC`. Includes a 7-day Archive, downloadable `1200×675` PNG score posters, emoji scorecards, and Ghost Duel (`#duel=`) links.
+- **Endless:** Survival tempo ramp with 3 hearts and a `70%` pass accuracy threshold per round.
+- **Echo Jam:** Call-and-response ear training where you listen to a short rhythmic phrase first and tap it back by ear.
+- **Blind Tempo Test:** 8 guided metronome clicks followed by 8 silent blind beats (presets: `80`, `100`, `120` BPM) to diagnose whether you rush or drag and measure BPM drift and millisecond bias.
+- **Unlimited Practice:** Fresh procedural sight-reading drills from `60` to `150` BPM across `4/4`, `3/4`, and `6/8` time signatures, Easy / Medium / Hard tiers, skill focuses (`dotted`, `sixteenths`, `triplets`, `syncopation`, `rests`), Pure Read (hidden playhead), and shareable `#challenge=` links.
+
+## Additional Features
+
+- **Focus Radio Studio:** 4 browser-synthesized ambient loops — *Velvet Pocket* (Neo-Soul, `4/4`, `92` BPM), *Paper & Rain* (Lo-Fi, `4/4`, `84` BPM), *Pulse Grid* (Synthwave, `4/4`, `108` BPM), and *Compound Sway* (`6/8`, `66` BPM). Fades out automatically when gameplay audio starts.
+- **Global Leaderboard (Opt-In):** Optional Cloudflare D1 leaderboard requiring only a display nickname and an anonymous browser token — no email or account required.
+
+## Controls & Studio Settings
+
+- **Inputs:** Press `Space` or `Enter`, or click/tap the rhythm pad or staff as each notehead crosses the fixed golden hit-line.
+- **Timing Windows:** Evaluated against `AudioContext.currentTime` with a `75ms` double-bounce guard and `0.5×` stray-tap accuracy weight.
+  - **Standard (default):** Bullseye `±18ms`, Perfect `±70ms`, Good `±135ms`, Early/Late up to `±210ms`.
+  - **Pro Strict:** Bullseye `±12ms`, Perfect `±42ms`, Good `±88ms`, Early/Late up to `±165ms`.
+- **Studio Toggles:** Hold Mode (grades sustain duration), Melody Contour vs. Flat Rhythm, Pure Read (blind cursor), 8th Tick offbeat subdivision cue.
+- **Audio & Kits:** 4 tap kits (`Woodblock`, `Piano`, `Rimshot`, `Marimba`) and 4 backing groove styles (`Neo-Soul`, `Synthwave`, `Lo-Fi Hop`, `Chiptune`).
+- **Audio Offset Calibration:** 5-second click-tap calibration tool supporting `-180ms` to `+180ms` to compensate for Bluetooth headphones and wireless audio delay.
+
+## Published Guides
+
+- [How to Play Glisso Daily & All 6 Rhythm Modes](https://glisso.org/how-to-play/how-to-play-glisso-daily/)
+- [Rhythm Sight Reading Tips: Subdivide, Dotted Notes & BPM Drills](https://glisso.org/tips/rhythm-sight-reading-tips/)
+- [4/4, 3/4, and 6/8 Time Signatures Explained with Song Examples](https://glisso.org/tips/time-signatures-4-4-3-4-6-8-guide/)
+- [How to Stop Rushing or Dragging: Blind Tempo Test & Drills](https://glisso.org/tips/fix-rushing-and-dragging-tempo-drills/)
+- [Bluetooth Audio Latency Calibration Guide for Rhythm Games](https://glisso.org/how-to-play/bluetooth-audio-latency-calibration-guide/)
+- [Best Free Online Rhythm Sight Reading Games & Daily Tempo Tools](https://glisso.org/tips/best-free-online-rhythm-sight-reading-games/)
+
+## Hubs & Site Pages
+
+- [Glisso Home (Play Free)](https://glisso.org/)
+- [How to Play Hub](https://glisso.org/how-to-play/)
+- [Tips & Strategy Hub](https://glisso.org/tips/)
+- [About Glisso](https://glisso.org/about/)
+- [Contact](https://glisso.org/contact/)
+- [Privacy Policy](https://glisso.org/privacy/)
+- [Editorial Policy](https://glisso.org/editorial-policy/)
+
+## Independence & Privacy
+
+Glisso at `https://glisso.org/` is an independent, 100% free, zero-login, zero-microphone, keyboard-and-touch browser rhythm sight reading game and tempo trainer (no paid subscription tiers, no personal data collection, and not a microphone-based instrument platform). It is built entirely with original TypeScript code, custom SVG notation engraving, public-domain song arrangements, and locally synthesized Web Audio. No third-party website code, proprietary audio samples, or copyrighted sheet music are used. Progress and calibration settings are saved strictly in browser `localStorage` (`glisso_profile_v2`). Contact: `hello@glisso.org`.
+
+For full rules, notation tables, exact scoring formulas, songbook metadata, FAQ Q&As, and the complete URL inventory, read https://glisso.org/llms-full.txt.
