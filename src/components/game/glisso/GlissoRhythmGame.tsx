@@ -38,7 +38,9 @@ import {
   decodeMusicalCardHash,
   encodeChallengeHash,
   encodeDuelHash,
+  formatChallengeShareText,
   formatDailyShareCard,
+  formatDuelShareText,
   formatEndlessShareCard,
   formatSignedMs,
   getDailyGrooveStyle,
@@ -1593,6 +1595,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     else if (kind === "duel") {
       const offsets = lastStageSummary ? lastStageSummary.results.map((r) => r.deltaMs) : []
       const mae = lastStageSummary ? (computeMaeMs(lastStageSummary.results) ?? 0) : 0
+      const playerName = sanitizePlayerName(profile.playerName || "Player")
+      const accuracy = lastStageSummary?.accuracy ?? 0
       const hash = encodeDuelHash({
         m: practiceMeter,
         d: practiceDifficulty,
@@ -1600,12 +1604,19 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         b: practiceBpm,
         n: practiceNonce,
         l: profile.melodic ? 1 : 0,
-        u: sanitizePlayerName(profile.playerName || "Player"),
-        a: lastStageSummary?.accuracy ?? 0,
+        u: playerName,
+        a: accuracy,
         p: mae,
         o: offsets,
       })
-      text = `${window.location.origin}${window.location.pathname}${hash}`
+      text = formatDuelShareText({
+        playerName,
+        meter: practiceMeter,
+        bpm: practiceBpm,
+        accuracy,
+        maeMs: mae,
+        url: `${window.location.origin}${window.location.pathname}${hash}`,
+      })
     } else {
       const hash = encodeChallengeHash({
         m: practiceMeter,
@@ -1616,7 +1627,13 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         l: profile.melodic ? 1 : 0,
         t: lastStageSummary?.accuracy,
       })
-      text = `${window.location.origin}${window.location.pathname}${hash}`
+      text = formatChallengeShareText({
+        meter: practiceMeter,
+        difficulty: practiceDifficulty,
+        bpm: practiceBpm,
+        targetAccuracy: lastStageSummary?.accuracy,
+        url: `${window.location.origin}${window.location.pathname}${hash}`,
+      })
     }
     if (!text) return
     const ok = await copyTextSafe(text)

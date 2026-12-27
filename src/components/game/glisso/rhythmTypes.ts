@@ -931,3 +931,36 @@ export function formatSongShareText(options: {
     .filter(Boolean)
     .join("\n")
 }
+
+/** Formats a shareable challenge snippet accompanying a Ghost Duel link. */
+export function formatDuelShareText(options: {
+  playerName: string
+  meter: Meter
+  bpm: number
+  accuracy: number
+  maeMs: number
+  url: string
+}): string {
+  const grade = gradeFromAccuracy(options.accuracy)
+  return [
+    `👻 Glisso Ghost Duel vs ${options.playerName}`,
+    `Can you beat ${options.accuracy}% (${grade}) · ±${options.maeMs}ms on ${options.meter} at ${options.bpm} BPM?`,
+    options.url,
+  ].join("\n")
+}
+
+/** Formats a shareable text snippet accompanying a custom Practice challenge link. */
+export function formatChallengeShareText(options: {
+  meter: Meter
+  difficulty: Difficulty
+  bpm: number
+  targetAccuracy?: number
+  url: string
+}): string {
+  const targetPart =
+    typeof options.targetAccuracy === "number" ? ` · Target ${options.targetAccuracy}%` : ""
+  return [
+    `🎵 Glisso Rhythm Challenge — ${options.meter} ${options.difficulty.toUpperCase()} · ${options.bpm} BPM${targetPart}`,
+    options.url,
+  ].join("\n")
+}

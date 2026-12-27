@@ -52,6 +52,8 @@ export async function generateMetadata(
   const socialImage = SiteConfig.seo.socialImage
     ? absoluteUrl(SiteConfig.seo.socialImage)
     : undefined
+  const socialImageAlt =
+    "Glisso daily rhythm sight reading game console with a 60fps scrolling 5-line staff and Web Audio waveform"
   return {
     title,
     description,
@@ -61,13 +63,15 @@ export async function generateMetadata(
       description,
       url: absoluteUrl("/", locale),
       type: "website",
-      images: socialImage ? [socialImage] : undefined,
+      images: socialImage
+        ? [{ url: socialImage, width: 1200, height: 630, alt: socialImageAlt }]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: socialImage ? [socialImage] : undefined,
+      images: socialImage ? [{ url: socialImage, alt: socialImageAlt }] : undefined,
     },
   }
 }
