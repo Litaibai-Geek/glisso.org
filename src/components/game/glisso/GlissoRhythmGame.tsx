@@ -72,10 +72,18 @@ import {
   type TapMark,
 } from "./rhythmTypes"
 import {
-  copyCanvasImage,
-  downloadCanvasPng,
   renderDailyPosterCanvas,
+  renderEndlessPosterCanvas,
+  renderVerticalDailyPosterCanvas,
+  renderVerticalEndlessPosterCanvas,
 } from "./shareCardCanvas"
+import { ViralShareBar } from "./ViralShareBar"
+import {
+  buildDailyShareBundle,
+  buildDuelShareBundle,
+  buildEndlessShareBundle,
+  copyTextSafe,
+} from "./viralShare"
 import { SONG_LIBRARY, buildFullSongPattern, estimateSongDurationSec, getSongById } from "./songLibrary"
 import { SongGreetingCardView } from "./SongGreetingCardView"
 import type { StageEffectsHandle } from "./StageEffectsCanvas"
@@ -113,37 +121,6 @@ const FOCUSES: Array<{ id: SkillFocus; label: string }> = [
   { id: "syncopation", label: "Syncop." },
   { id: "rests", label: "Rests" },
 ]
-
-async function copyTextSafe(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      window.getSelection()?.removeAllRanges()
-      return true
-    }
-  } catch {
-    // Fall back to execCommand below.
-  }
-  const area = document.createElement("textarea")
-  area.value = text
-  area.setAttribute("readonly", "")
-  area.style.position = "fixed"
-  area.style.left = "-9999px"
-  area.style.top = "0"
-  area.style.opacity = "0"
-  try {
-    document.body.appendChild(area)
-    area.focus({ preventScroll: true })
-    area.select()
-    area.setSelectionRange(0, text.length)
-    return document.execCommand("copy")
-  } catch {
-    return false
-  } finally {
-    area.remove()
-    window.getSelection()?.removeAllRanges()
-  }
-}
 
 const INITIAL_PREVIEW = buildDailyPatterns("2026-01-01")[2]
 
@@ -241,7 +218,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [shakeNonce, setShakeNonce] = useState(0)
   const [comboPopNonce, setComboPopNonce] = useState(0)
   const [lastStageSummary, setLastStageSummary] = useState<StageSummary | null>(null)
-  const [copiedState, setCopiedState] = useState<"none" | "score" | "link" | "duel" | "img" | "endless">("none")
+  const [copiedState, setCopiedState] = useState<"none" | "link" | "duel">("none")
 
   const rootRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<RhythmAudioEngine | null>(null)
@@ -1588,11 +1565,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     blindCursor: profile.blindCursor,
   })
 
-  const handleCopy = async (kind: "score" | "link" | "duel" | "endless") => {
+  const handleCopy = async (kind: "link" | "duel") => {
     let text = ""
-    if (kind === "score") text = dailyShareCard
-    else if (kind === "endless") text = endlessShareCard
-    else if (kind === "duel") {
+    if (kind === "duel") {
       const offsets = lastStageSummary ? lastStageSummary.results.map((r) => r.deltaMs) : []
       const mae = lastStageSummary ? (computeMaeMs(lastStageSummary.results) ?? 0) : 0
       const playerName = sanitizePlayerName(profile.playerName || "Player")
@@ -1640,25 +1615,6 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     if (ok) {
       window.getSelection()?.removeAllRanges()
       setCopiedState(kind)
-      window.setTimeout(() => setCopiedState("none"), 2200)
-    }
-  }
-
-  const handleDailyPoster = async (downloadOnly: boolean) => {
-    if (effectiveSummaryRows.length !== 5) return
-    const canvas = renderDailyPosterCanvas({
-      dateLabel: activeDailyDate,
-      summaries: effectiveSummaryRows,
-      streak: profile.streak,
-    })
-    const filename = `glisso-daily-${dailyIssue}-${activeDailyDate}.png`
-    if (downloadOnly) {
-      downloadCanvasPng(canvas, filename)
-      return
-    }
-    const status = await copyCanvasImage(canvas, filename)
-    if (status === "copied") {
-      setCopiedState("img")
       window.setTimeout(() => setCopiedState("none"), 2200)
     }
   }
@@ -2617,6 +2573,42 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     </button>
                   </div>
                 </div>
+                {mode === "practice" && (() => {
+                  const duelOffsets = lastStageSummary.results.map((r) => r.deltaMs)
+                  const duelMae = computeMaeMs(lastStageSummary.results) ?? 0
+                  const duelPlayer = sanitizePlayerName(profile.playerName || "Player")
+                  const duelHash = encodeDuelHash({
+                    m: practiceMeter,
+                    d: practiceDifficulty,
+                    f: practiceFocus,
+                    b: practiceBpm,
+                    n: practiceNonce,
+                    l: profile.melodic ? 1 : 0,
+                    u: duelPlayer,
+                    a: lastStageSummary.accuracy,
+                    p: duelMae,
+                    o: duelOffsets,
+                  })
+                  const origin = typeof window !== "undefined" ? window.location.origin : "https://glisso.org"
+                  const pathname = typeof window !== "undefined" ? window.location.pathname : "/"
+                  return (
+                    <div className="border-t border-white/10 pt-2">
+                      <ViralShareBar
+                        compact
+                        hash={duelHash}
+                        bundle={buildDuelShareBundle({
+                          playerName: duelPlayer,
+                          meter: practiceMeter,
+                          difficulty: practiceDifficulty,
+                          bpm: practiceBpm,
+                          accuracy: lastStageSummary.accuracy,
+                          maeMs: duelMae,
+                          duelUrl: `${origin}${pathname}${duelHash}`,
+                        })}
+                      />
+                    </div>
+                  )
+                })()}
               </div>
             )
           )}
@@ -2739,36 +2731,37 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               <pre className="w-full max-w-lg rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
                 {dailyShareCard}
               </pre>
-              <div className="flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleDailyPoster(false)}
-                  className="rounded-none bg-brand px-4 py-2.5 text-sm font-black text-slate-950 hover:bg-brand-hover"
-                >
-                  {copiedState === "img" ? "Poster Copied!" : "Copy PNG Poster"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDailyPoster(true)}
-                  className="rounded-none border border-[#FF6B6B]/50 bg-[#FF6B6B]/15 px-3.5 py-2.5 text-sm font-semibold text-[#FF6B6B] hover:border-amber-300"
-                >
-                  Save PNG
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy("score")}
-                  className="rounded-none border border-white/25 px-3.5 py-2.5 text-sm font-semibold text-white hover:border-brand"
-                >
-                  {copiedState === "score" ? "Copied!" : "Copy Emoji"}
-                </button>
-                <button
-                  type="button"
-                  onClick={startEndlessArcade}
-                  className="rounded-none border border-emerald-400/60 bg-emerald-500/15 px-3.5 py-2.5 text-sm font-semibold text-emerald-200 hover:border-emerald-300"
-                >
-                  Play Endless
-                </button>
-              </div>
+              <ViralShareBar
+                bundle={buildDailyShareBundle({
+                  dateLabel: activeDailyDate,
+                  summaries: effectiveSummaryRows,
+                  streak: profile.streak,
+                  origin: typeof window !== "undefined" ? window.location.origin : "https://glisso.org",
+                  pathname: typeof window !== "undefined" ? window.location.pathname : "/",
+                })}
+                renderVerticalPoster={() =>
+                  renderVerticalDailyPosterCanvas({
+                    dateLabel: activeDailyDate,
+                    summaries: effectiveSummaryRows,
+                    streak: profile.streak,
+                  })
+                }
+                renderLandscapePoster={() =>
+                  renderDailyPosterCanvas({
+                    dateLabel: activeDailyDate,
+                    summaries: effectiveSummaryRows,
+                    streak: profile.streak,
+                  })
+                }
+                copyLabel="Copy Emoji"
+              />
+              <button
+                type="button"
+                onClick={startEndlessArcade}
+                className="min-h-9 rounded-none border border-emerald-400/60 bg-emerald-500/15 px-4 py-2 text-xs font-bold tracking-[0.1em] text-emerald-200 uppercase hover:border-emerald-300"
+              >
+                Play Endless →
+              </button>
               <LeaderboardSubmitBar
                 board="daily"
                 boardKey={activeDailyDate}
@@ -2804,22 +2797,40 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               <pre className="w-full max-w-md rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
                 {endlessShareCard}
               </pre>
-              <div className="flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={startEndlessArcade}
-                  className="rounded-none bg-brand px-6 py-2.5 text-sm font-black text-slate-950 hover:bg-brand-hover"
-                >
-                  Play Again (Space)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy("endless")}
-                  className="rounded-none border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:border-brand"
-                >
-                  {copiedState === "endless" ? "Copied!" : "Copy Result"}
-                </button>
-              </div>
+              <ViralShareBar
+                bundle={buildEndlessShareBundle({
+                  round: endless.round,
+                  score: arcadeScore,
+                  maxBpm: endlessMaxBpm,
+                  blindCursor: profile.blindCursor,
+                  origin: typeof window !== "undefined" ? window.location.origin : "https://glisso.org",
+                  pathname: typeof window !== "undefined" ? window.location.pathname : "/",
+                })}
+                renderVerticalPoster={() =>
+                  renderVerticalEndlessPosterCanvas({
+                    round: endless.round,
+                    score: arcadeScore,
+                    maxBpm: endlessMaxBpm,
+                    blindCursor: profile.blindCursor,
+                  })
+                }
+                renderLandscapePoster={() =>
+                  renderEndlessPosterCanvas({
+                    round: endless.round,
+                    score: arcadeScore,
+                    maxBpm: endlessMaxBpm,
+                    blindCursor: profile.blindCursor,
+                  })
+                }
+                copyLabel="Copy Result"
+              />
+              <button
+                type="button"
+                onClick={startEndlessArcade}
+                className="min-h-9 rounded-none bg-brand px-6 py-2.5 text-xs font-black tracking-[0.1em] text-slate-950 uppercase hover:bg-brand-hover"
+              >
+                Play Again (Space)
+              </button>
               <LeaderboardSubmitBar
                 board="endless"
                 boardKey="all"

@@ -8,16 +8,16 @@ import { RhythmAudioEngine } from "./rhythmAudio"
 import {
   computeTempoTestResult,
   formatSignedMs,
-  formatTempoTestShareText,
   gradeFromAccuracy,
   type TempoTestResult,
   type TempoTestSample,
 } from "./rhythmTypes"
 import {
-  copyCanvasImage,
-  downloadCanvasPng,
   renderTempoTestPosterCanvas,
+  renderVerticalTempoPosterCanvas,
 } from "./shareCardCanvas"
+import { ViralShareBar } from "./ViralShareBar"
+import { buildTempoShareBundle } from "./viralShare"
 
 type BlindTempoTestProps = {
   audioOffsetMs: number
@@ -37,18 +37,6 @@ const GUIDED_BEATS = 8
 const BLIND_BEATS = 8
 const TOTAL_BEATS = GUIDED_BEATS + BLIND_BEATS
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // Ignore clipboard rejection.
-  }
-  return false
-}
-
 /** Viral 30-second "Rushing or Dragging?" Human Metronome test: 8 guided clicks, then 8 silent blind beats. */
 export function BlindTempoTest(props: BlindTempoTestProps) {
   const [bpm, setBpm] = useState<number>(100)
@@ -58,7 +46,6 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
   const [lastDelta, setLastDelta] = useState<number | null>(null)
   const [blindCount, setBlindCount] = useState(0)
   const [result, setResult] = useState<TempoTestResult | null>(null)
-  const [copiedMode, setCopiedMode] = useState<"none" | "text" | "img">("none")
 
   const engineRef = useRef<RhythmAudioEngine | null>(null)
   const startSecRef = useRef(0)
@@ -112,7 +99,6 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
     setBlindCount(0)
     setLastDelta(null)
     setResult(null)
-    setCopiedMode("none")
     setCurrentBeat(0)
 
     await engine.ensureUnlocked()
@@ -191,28 +177,6 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
   })
 
   const isBlindPhase = currentBeat > GUIDED_BEATS
-
-  const handleShareText = async () => {
-    if (!result) return
-    const ok = await copyText(formatTempoTestShareText(result))
-    if (ok) {
-      setCopiedMode("text")
-      window.setTimeout(() => setCopiedMode("none"), 2200)
-    }
-  }
-
-  const handleSharePng = async (downloadOnly: boolean) => {
-    if (!result) return
-    const canvas = renderTempoTestPosterCanvas(result)
-    const filename = `glisso-tempo-test-${result.bpm}bpm.png`
-    if (downloadOnly) {
-      downloadCanvasPng(canvas, filename)
-      return
-    }
-    const status = await copyCanvasImage(canvas, filename)
-    setCopiedMode(status === "copied" ? "img" : "none")
-    if (status === "copied") window.setTimeout(() => setCopiedMode("none"), 2200)
-  }
 
   return (
     <div className="my-auto flex flex-col items-center gap-4 py-2 text-center">
@@ -395,36 +359,24 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
             </svg>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleSharePng(false)}
-              className="rounded-none bg-brand px-4 py-2 text-xs font-bold text-slate-950 hover:bg-brand-hover"
-            >
-              {copiedMode === "img" ? "Image Copied!" : "Copy PNG Poster"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSharePng(true)}
-              className="rounded-none border border-[#FF6B6B]/50 bg-[#FF6B6B]/10 px-3.5 py-2 text-xs font-semibold text-[#FF6B6B] hover:border-amber-300"
-            >
-              Save PNG
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleShareText()}
-              className="rounded-none border border-white/25 px-3.5 py-2 text-xs font-semibold text-white hover:border-brand"
-            >
-              {copiedMode === "text" ? "Copied!" : "Copy Text"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void startTest()}
-              className="rounded-none border border-white/15 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500"
-            >
-              Retry
-            </button>
-          </div>
+          <ViralShareBar
+            bundle={buildTempoShareBundle({
+              result,
+              origin: typeof window !== "undefined" ? window.location.origin : "https://glisso.org",
+              pathname: typeof window !== "undefined" ? window.location.pathname : "/",
+            })}
+            renderVerticalPoster={() => renderVerticalTempoPosterCanvas(result)}
+            renderLandscapePoster={() => renderTempoTestPosterCanvas(result)}
+            copyLabel="Copy Text"
+          />
+
+          <button
+            type="button"
+            onClick={() => void startTest()}
+            className="min-h-9 rounded-none border border-white/20 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:border-[#FF6B6B] hover:text-white"
+          >
+            Retry ({result.bpm} BPM)
+          </button>
 
           <LeaderboardSubmitBar
             board="tempo"

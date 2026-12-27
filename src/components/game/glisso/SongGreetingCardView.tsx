@@ -5,7 +5,6 @@ import { notifyGameAudioStart } from "./GlissoRadioPlayer"
 import { RhythmAudioEngine } from "./rhythmAudio"
 import {
   encodeMusicalCardHash,
-  formatSongShareText,
   gradeFromAccuracy,
   sanitizeCardText,
   type GrooveStyle,
@@ -15,11 +14,12 @@ import {
   type SoundKit,
 } from "./rhythmTypes"
 import {
-  copyCanvasImage,
-  downloadCanvasPng,
   renderSongCardPosterCanvas,
+  renderVerticalSongCardPosterCanvas,
 } from "./shareCardCanvas"
 import { SONG_THEME_META } from "./songLibrary"
+import { ViralShareBar } from "./ViralShareBar"
+import { buildSongCardShareBundle, copyTextSafe } from "./viralShare"
 
 type SongGreetingCardViewProps = {
   song: SongDefinition
@@ -40,37 +40,6 @@ type SongGreetingCardViewProps = {
   onPlaySong: () => void
   onPickAnotherSong: () => void
   onCloseIncoming?: () => void
-}
-
-async function copyTextSafe(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      window.getSelection()?.removeAllRanges()
-      return true
-    }
-  } catch {
-    // Fall back below.
-  }
-  const area = document.createElement("textarea")
-  area.value = text
-  area.setAttribute("readonly", "")
-  area.style.position = "fixed"
-  area.style.left = "-9999px"
-  area.style.top = "0"
-  area.style.opacity = "0"
-  try {
-    document.body.appendChild(area)
-    area.focus({ preventScroll: true })
-    area.select()
-    area.setSelectionRange(0, text.length)
-    return document.execCommand("copy")
-  } catch {
-    return false
-  } finally {
-    area.remove()
-    window.getSelection()?.removeAllRanges()
-  }
 }
 
 function barHeightForSample(judgment: JudgmentKind | undefined, offset: number | null | undefined, idx: number): number {
@@ -99,7 +68,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
 
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [copiedState, setCopiedState] = useState<"none" | "link" | "text" | "img">("none")
+  const [copiedState, setCopiedState] = useState<"none" | "link">("none")
 
   const engineRef = useRef<RhythmAudioEngine | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -157,7 +126,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
     rafRef.current = window.requestAnimationFrame(tick)
   }
 
-  const buildGiftUrl = (): string => {
+  const buildCardHash = (): string => {
     const payload: MusicalCardPayload = {
       s: song.id,
       to: sanitizeCardText(props.toName, 20) || "Friend",
@@ -168,54 +137,29 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
       p: props.maeMs,
       o: props.offsets,
     }
-    return `${window.location.origin}${window.location.pathname}${encodeMusicalCardHash(payload)}`
+    return encodeMusicalCardHash(payload)
   }
 
-  const handleCopyLink = async (withMessage: boolean) => {
-    const url = buildGiftUrl()
-    const content = withMessage
-      ? formatSongShareText({
-          songTitle: song.title,
-          emoji: song.emoji,
-          to: sanitizeCardText(props.toName, 20) || "Friend",
-          from: sanitizeCardText(props.fromName, 16) || "Someone",
-          wish: sanitizeCardText(props.wishText, 48),
-          accuracy: props.accuracy,
-          grade,
-          url,
-        })
-      : url
-    const ok = await copyTextSafe(content)
+  const buildGiftUrl = (): string =>
+    `${window.location.origin}${window.location.pathname}${buildCardHash()}`
+
+  const handleCopyGiftLink = async () => {
+    const ok = await copyTextSafe(buildGiftUrl())
     if (ok) {
       window.getSelection()?.removeAllRanges()
-      setCopiedState(withMessage ? "text" : "link")
+      setCopiedState("link")
       window.setTimeout(() => setCopiedState("none"), 2400)
     }
   }
 
-  const handlePoster = async (downloadOnly: boolean) => {
-    const canvas = renderSongCardPosterCanvas({
-      song,
-      to: sanitizeCardText(props.toName, 20) || "Friend",
-      from: sanitizeCardText(props.fromName, 16) || "Someone",
-      wish: sanitizeCardText(props.wishText, 48),
-      accuracy: props.accuracy,
-      grade,
-      maeMs: props.maeMs,
-      score: props.score,
-      judgments: props.judgments,
-    })
-    const filename = `glisso-${song.id}-card.png`
-    if (downloadOnly) {
-      downloadCanvasPng(canvas, filename)
-      return
-    }
-    const status = await copyCanvasImage(canvas, filename)
-    if (status === "copied") {
-      setCopiedState("img")
-      window.setTimeout(() => setCopiedState("none"), 2400)
-    }
-  }
+  const safeTo = sanitizeCardText(props.toName, 20) || "Friend"
+  const safeFrom = sanitizeCardText(props.fromName, 16) || "Someone"
+  const safeWish = sanitizeCardText(props.wishText, 48)
+  const cardHash = buildCardHash()
+  const giftUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${window.location.pathname}${cardHash}`
+      : `https://glisso.org/${cardHash}`
 
   const totalBars = Math.max(24, Math.min(48, props.judgments.length || 32))
   const activeHeadIdx = playing ? Math.floor(progress * totalBars) : -1
@@ -374,57 +318,79 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         {props.variant === "share" ? (
-          <>
-            <button
-              type="button"
-              onClick={() => void handleCopyLink(false)}
-              className="nw-chamfer px-5 py-2.5 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:brightness-110"
-              style={{ backgroundColor: theme.accent }}
-            >
-              {copiedState === "link" ? "Gift Link Copied!" : "Copy Musical Gift Link"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handlePoster(false)}
-              className="rounded-none border border-white/25 bg-[#1B1E26] px-3.5 py-2.5 text-[11px] font-bold tracking-[0.1em] text-[#F4F5F6] uppercase hover:border-[#FF6B6B]"
-            >
-              {copiedState === "img" ? "Card Copied!" : "Copy PNG Card"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handlePoster(true)}
-              className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
-            >
-              Save PNG
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleCopyLink(true)}
-              className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
-            >
-              {copiedState === "text" ? "Message Copied!" : "Copy Invite Text"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                stopAudio()
-                props.onPlaySong()
-              }}
-              className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
-            >
-              Play Again
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                stopAudio()
-                props.onPickAnotherSong()
-              }}
-              className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
-            >
-              More Songs
-            </button>
-          </>
+          <div className="flex w-full flex-col items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopyGiftLink()}
+                className="nw-chamfer px-5 py-2.5 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:brightness-110"
+                style={{ backgroundColor: theme.accent }}
+              >
+                {copiedState === "link" ? "Gift Link Copied!" : "Copy Musical Gift Link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio()
+                  props.onPlaySong()
+                }}
+                className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
+              >
+                Play Again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio()
+                  props.onPickAnotherSong()
+                }}
+                className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
+              >
+                More Songs
+              </button>
+            </div>
+
+            <ViralShareBar
+              bundle={buildSongCardShareBundle({
+                song,
+                to: safeTo,
+                from: safeFrom,
+                wish: safeWish,
+                accuracy: props.accuracy,
+                grade,
+                maeMs: props.maeMs,
+                giftUrl,
+              })}
+              hash={cardHash}
+              renderVerticalPoster={() =>
+                renderVerticalSongCardPosterCanvas({
+                  song,
+                  to: safeTo,
+                  from: safeFrom,
+                  wish: safeWish,
+                  accuracy: props.accuracy,
+                  grade,
+                  maeMs: props.maeMs,
+                  score: props.score,
+                  judgments: props.judgments,
+                })
+              }
+              renderLandscapePoster={() =>
+                renderSongCardPosterCanvas({
+                  song,
+                  to: safeTo,
+                  from: safeFrom,
+                  wish: safeWish,
+                  accuracy: props.accuracy,
+                  grade,
+                  maeMs: props.maeMs,
+                  score: props.score,
+                  judgments: props.judgments,
+                })
+              }
+              copyLabel="Copy Message"
+            />
+          </div>
         ) : (
           <>
             <button
