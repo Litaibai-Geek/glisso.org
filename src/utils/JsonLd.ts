@@ -45,6 +45,11 @@ export function generateOrganizationSchema(props: Organization) {
  * Generates Article JSON-LD schema.
  */
 export function generateArticleSchema(props: Article) {
+  const authorName = props.author ?? `${props.publisher.name} Editorial Team`
+  const isOrgAuthor =
+    /\b(team|editorial|staff|studio)\b/iu.test(authorName) ||
+    authorName.toLowerCase() === props.publisher.name.toLowerCase()
+
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -54,10 +59,16 @@ export function generateArticleSchema(props: Article) {
     image: props.image,
     datePublished: props.datePublished,
     dateModified: props.dateModified ?? props.datePublished,
-    author: {
-      "@type": "Person",
-      name: props.author ?? `${props.publisher.name} Editorial Team`,
-    },
+    author: isOrgAuthor
+      ? {
+          "@type": "Organization",
+          name: authorName,
+          url: props.publisher.url,
+        }
+      : {
+          "@type": "Person",
+          name: authorName,
+        },
     publisher: {
       "@type": "Organization",
       name: props.publisher.name,

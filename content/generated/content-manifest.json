@@ -24,7 +24,9 @@
       "rhythm-sight-reading-tips",
       "bluetooth-audio-latency-calibration-guide",
       "time-signatures-4-4-3-4-6-8-guide",
-      "best-free-online-rhythm-sight-reading-games"
+      "best-free-online-rhythm-sight-reading-games",
+      "dotted-rhythms-triplets-syncopation-guide",
+      "classic-songs-musical-greeting-cards-guide"
     ],
     "pinned": true
   },
@@ -52,7 +54,8 @@
     "relatedSlugs": [
       "how-to-play-glisso-daily",
       "time-signatures-4-4-3-4-6-8-guide",
-      "fix-rushing-and-dragging-tempo-drills"
+      "fix-rushing-and-dragging-tempo-drills",
+      "dotted-rhythms-triplets-syncopation-guide"
     ],
     "pinned": true
   },
@@ -161,6 +164,62 @@
       "how-to-play-glisso-daily",
       "rhythm-sight-reading-tips",
       "fix-rushing-and-dragging-tempo-drills"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "dotted-rhythms-triplets-syncopation-guide",
+    "translationKey": "dotted-rhythms-triplets-syncopation-guide",
+    "title": "Dotted Rhythms, Triplets & Syncopation: Exact Counting Guide",
+    "section": "tips",
+    "url": "/tips/dotted-rhythms-triplets-syncopation-guide/",
+    "primaryKeyword": "dotted rhythms vs triplets",
+    "secondaryKeywords": [
+      "dotted eighth sixteenth counting",
+      "syncopation sight reading",
+      "triplet rhythm drills",
+      "glisso practice drills"
+    ],
+    "playerQuestion": "How do you count dotted rhythms, eighth-note triplets, and syncopation accurately without confusing dotted eighth-sixteenth with swing?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 2, 3, 4],
+    "relatedSlugs": [
+      "rhythm-sight-reading-tips",
+      "time-signatures-4-4-3-4-6-8-guide",
+      "how-to-play-glisso-daily"
+    ],
+    "pinned": true
+  },
+  {
+    "slug": "classic-songs-musical-greeting-cards-guide",
+    "translationKey": "classic-songs-musical-greeting-cards-guide",
+    "title": "Glisso Classic Songs & Playable Musical Greeting Cards Guide",
+    "section": "how-to-play",
+    "url": "/how-to-play/classic-songs-musical-greeting-cards-guide/",
+    "primaryKeyword": "glisso musical greeting cards",
+    "secondaryKeywords": [
+      "glisso classic songs",
+      "ode to joy rhythm game",
+      "playable music greeting card",
+      "glisso 9:16 poster"
+    ],
+    "playerQuestion": "Which 7 classic public-domain songs are playable in Glisso and how do playable Musical Greeting Cards (#card=) and 9:16 posters work?",
+    "intent": "informational",
+    "pageType": "guide",
+    "contentRole": "supporting",
+    "parentSlug": "how-to-play-glisso-daily",
+    "priority": "high",
+    "status": "published",
+    "evidenceSourceIds": [1, 2, 4],
+    "relatedSlugs": [
+      "how-to-play-glisso-daily",
+      "time-signatures-4-4-3-4-6-8-guide",
+      "bluetooth-audio-latency-calibration-guide"
     ],
     "pinned": true
   }

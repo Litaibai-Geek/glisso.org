@@ -1,0 +1,78 @@
+---
+title: "Dotted Rhythms, Triplets & Syncopation: Exact Counting Guide"
+description: "Learn the exact difference between dotted rhythms, eighth-note triplets, and syncopation with 12-tick math, millisecond timings at 100 BPM, and Glisso Practice drills."
+seoTitle: "How to Count Dotted Rhythms, Triplets & Syncopation | Glisso"
+seoDescription: "Stop confusing dotted eighth-sixteenth (9+3 ticks) with swung triplets (8+4 ticks). Exact beat fractions, spoken counting syllables, and millisecond timing tables."
+author: Glisso Editorial Team
+datePublished: "2026-12-27"
+dateModified: "2026-12-27"
+lastVerified: "2026-12-27"
+tags:
+  - dotted rhythms
+  - triplets vs dotted eighth
+  - syncopation
+  - rhythm sight reading
+  - glisso
+sources:
+  - title: Musictheory.net — Note Duration
+    url: https://www.musictheory.net/lessons/02
+  - title: Musictheory.net — Dots and Ties
+    url: https://www.musictheory.net/lessons/05
+  - title: Musictheory.net — Measures and Time Signature
+    url: https://www.musictheory.net/lessons/11
+  - title: Musictheory.net — Simple and Compound Meter
+    url: https://www.musictheory.net/lessons/12
+---
+
+A **dot** adds `50%` to a note's duration, an **eighth-note triplet** divides `1` beat into `3` equal parts (`4+4+4` ticks), and **syncopation** shifts rhythmic weight onto weak subdivisions or ties across a strong beat. In Glisso's exact **`12`-tick-per-quarter-note** engine, every subdivision stays mathematically locked so you can train dotted notes, triplets, and syncopation without floating-point drift.
+
+## 12-Tick Exact Duration Comparison (in `4/4` Time)
+
+Comparing rhythms on one shared integer grid makes ratios instantly visible when sight reading at speed:
+
+| Rhythm Pattern | Ticks (12 = 1 Beat) | Beat Fraction | Spoken Count Aloud | Musical Feel |
+| --- | --- | --- | --- | --- |
+| **Dotted quarter + eighth** | `18 + 6` | `1.5 + 0.5` beats | **`1`** `- ( & - 2 )` **`&`** | Broad lilting leap (*Auld Lang Syne*) |
+| **Dotted eighth + sixteenth** | `9 + 3` | `0.75 + 0.25` beat | **`1`** `- ( e - & )` **`a`** | Crisp, snappy martial bounce |
+| **Eighth-note triplet** | `4 + 4 + 4` | `0.33 + 0.33 + 0.33` | **`1`** `- trip - let` | Smooth rolling three-against-one |
+| **Swung triplet (quarter + eighth)** | `8 + 4` | `0.67 + 0.33` beat | **`1`** `- ( trip )` **`let`** | Relaxed jazz/blues triplet lilt |
+| **Syncopated eighth–quarter–eighth** | `6 + 12 + 6` | `0.5 + 1.0 + 0.5` (2 beats) | **`1`** **`&`** `( 2 )` **`&`** | Driving off-beat accent |
+| **Tied off-beat sustain** | `6 + [6 + 12]` | Starts on `&`, holds through beat | `1` **`&`** `( 2 - 3 )` | Anticipates the barline or downbeat |
+
+## Dotted Eighth + Sixteenth vs. Swung Triplet (Millisecond Difference)
+
+One of the most common intermediate sight-reading errors is smoothing a **dotted eighth + sixteenth** into a lazy **swung triplet**. At **`100 BPM`** (`600 ms` per quarter-note beat), Glisso measures the exact millisecond gap between both figures:
+
+| Figure at `100 BPM` (`600 ms` / beat) | First Note Duration | Second Note Duration | Ratio | Glisso `Pro Strict` (`±42 ms`) Impact |
+| --- | --- | --- | --- | --- |
+| **Dotted eighth + sixteenth** (`9 + 3` ticks) | `450 ms` | `150 ms` | **`3 : 1`** | Second note lands `50 ms` later than swing — playing swing triggers **Early (`-50 ms`)** |
+| **Swung triplet** (`8 + 4` ticks) | `400 ms` | `200 ms` | **`2 : 1`** | Second note lands `50 ms` earlier than dotted — playing dotted triggers **Late (`+50 ms`)** |
+| **Straight eighth pair** (`6 + 6` ticks) | `300 ms` | `300 ms` | **`1 : 1`** | Halfway anchor for resetting your inner grid |
+
+> **Rule of thumb:** Say **`1-e-&-a`** silently for dotted eighth–sixteenth (`9+3`), placing the short note cleanly on **`a`** — never on the third syllable of `trip-let`.
+
+## How to Spot and Count Syncopation Before Beat 1
+
+Syncopation surprises players when their eyes track only **notes** instead of the **beat grid**. Use these three habits on Glisso's scrolling 5-line staff:
+
+1. **Anchor on the dashed pulse lines:** In `4/4`, beats `1`, `2`, `3`, and `4` stay vertically marked underneath the staff. Any notehead floating *between* dashed lines is an off-beat anticipation.
+2. **Release mental tension across ties:** When two noteheads connect with a curved tie arc in Glisso, tap **only the first note** (or hold down in **Studio → Hold Mode**). Do not re-strike the tied notehead.
+3. **Subdivide silently during rests:** Rests count as rhythmic events, not dead air. Whisper the beat syllable (`&` or `2`) right through empty space so the syncopated entrance afterward lands dead center.
+
+## Targeted 5-Minute Glisso Practice Routine
+
+Open **Practice → Filters ▾** and run each focus tag for roughly one minute without skipping barlines:
+
+1. **Warm-up (`Focus: Dotted`, `84 BPM`, `Easy`):** Aim for `90%+` on dotted quarter + eighth phrasing, matching the lilt of *Auld Lang Syne*.
+2. **Snap control (`Focus: 16ths`, `80 BPM`, `Medium`):** Keep all four `1-e-&-a` taps even before switching back to `Dotted` for `9+3` sharpness.
+3. **Three-against-one (`Focus: Triplets`, `88 BPM`, `Medium`):** Count `1-trip-let 2-trip-let` aloud and watch that the golden hit-line stays evenly spaced across all three noteheads.
+4. **Off-beat independence (`Focus: Syncop.`, `92 BPM`, `Medium`):** Turn on **Studio → 8th Tick ON** briefly so off-beat clicks lock your internal `&`, then turn it off and re-test.
+5. **Blind lock check:** Toggle **Pure Read** inside Studio once comfortable so you read pure Western notation with no moving cursor.
+
+## Common Mistakes & Fast Fixes
+
+- **Rushing the short sixteenth note after a dot:** Wait until the very last quarter of the beat (`a`); think of the short note as launching *directly into* the next downbeat.
+- **Compressing triplets into two fast notes + a pause:** Give all three triplet notes equal energy — stress syllable `1` only lightly (`TRIP-let-uh` feels uneven; `1-trip-let` stays round).
+- **Double-tapping tied notes:** Glance one full beat ahead of the golden hit-line so curved tie arcs register before your finger moves.
+
+Explore meter differences in our [4/4, 3/4, and 6/8 time signatures guide](/tips/time-signatures-4-4-3-4-6-8-guide/), sharpen everyday accuracy with [Rhythm Sight Reading Tips](/tips/rhythm-sight-reading-tips/), or inspect full game controls in [How to Play Glisso Daily](/how-to-play/how-to-play-glisso-daily/).

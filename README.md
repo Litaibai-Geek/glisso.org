@@ -13,7 +13,7 @@
 | Mode | Description | Tempo / Meter |
 | --- | --- | --- |
 | **Songs** *(default)* | 7 public-domain classics arranged as unbroken 16-bar scrolling tracks (*Ode to Joy*, *Jingle Bells*, *Happy Birthday to You*, *We Wish You a Merry Christmas*, *Auld Lang Syne*, *Greensleeves*, *Für Elise*). Share completed runs as playable Musical Greeting Cards (`#card=`). | `4/4`, `3/4`, `6/8` (`64–112` BPM) |
-| **Daily Jam** | Global UTC-seeded 5-stage progressive set resetting daily at `00:00 UTC`, with 7-day Archive, `1200×675` PNG posters, emoji scorecards, and Ghost Duels (`#duel=`). | Mixed meters & difficulty ladder |
+| **Daily Jam** | Global UTC-seeded 5-stage progressive set resetting daily at `00:00 UTC`, with 7-day Archive, `1080×1920` (`9:16`) & `1200×675` (`16:9`) PNG posters, emoji scorecards, one-tap X/Reddit/WhatsApp/TikTok sharing, and Ghost Duels (`#duel=`). | Mixed meters & difficulty ladder |
 | **Endless** | Survival tempo ramp with 3 hearts (`70%` pass threshold per round). | Escalating BPM |
 | **Echo Jam** | Call-and-response ear training — listen to a rhythmic phrase first, then tap it back by ear. | Adaptive phrases |
 | **Blind Tempo Test** | 8 guided clicks + 8 silent blind beats to diagnose rushing vs. dragging, BPM drift, and mean absolute error. | `80`, `100`, or `120` BPM |
@@ -33,7 +33,9 @@ Also includes **Focus Radio Studio** — 4 browser-synthesized ambient study loo
 ## Published Guides
 
 - [How to Play Glisso Daily & All 6 Rhythm Modes](https://glisso.org/how-to-play/how-to-play-glisso-daily/)
+- [Glisso Classic Songs & Playable Musical Greeting Cards Guide](https://glisso.org/how-to-play/classic-songs-musical-greeting-cards-guide/)
 - [Rhythm Sight Reading Tips: Subdivide, Dotted Notes & BPM Drills](https://glisso.org/tips/rhythm-sight-reading-tips/)
+- [Dotted Rhythms, Triplets & Syncopation: Exact Counting Guide](https://glisso.org/tips/dotted-rhythms-triplets-syncopation-guide/)
 - [4/4, 3/4, and 6/8 Time Signatures Explained with Song Examples](https://glisso.org/tips/time-signatures-4-4-3-4-6-8-guide/)
 - [How to Stop Rushing or Dragging: Blind Tempo Test & Drills](https://glisso.org/tips/fix-rushing-and-dragging-tempo-drills/)
 - [Bluetooth Audio Latency Calibration Guide for Rhythm Games](https://glisso.org/how-to-play/bluetooth-audio-latency-calibration-guide/)

@@ -128,7 +128,7 @@ export default async function Index(props: IndexPageProps) {
         keywords:
           "glisso, glisso daily, glisso game, daily rhythm game, rhythm sight reading game, blind tempo test, rhythm trainer, scrolling sheet music game",
         featureList: [
-          "60fps horizontal scrolling 5-line SVG staff with a fixed golden hit-line",
+          "60fps horizontal scrolling 5-line SVG staff with a fixed golden hit-line and zoomed mobile portrait view",
           "7 classic public-domain songs shareable as playable Musical Greeting Cards",
           "UTC-seeded Daily Jam challenge with 7-day archive and Ghost Duels",
           "4/4, 3/4, and 6/8 time signatures with triplets, ties, dotted rhythms, and rests",
@@ -136,9 +136,9 @@ export default async function Index(props: IndexPageProps) {
           "Echo Jam call-and-response ear training and Endless survival mode",
           "Standard (±70ms) and Pro Strict (±42ms) millisecond timing windows",
           "5-second Studio audio latency calibration for Bluetooth headphones",
-          "Downloadable 1200×675 PNG score posters and emoji scorecards",
+          "Downloadable 1080×1920 (9:16 TikTok/Reels) and 1200×675 (16:9 X/Reddit) PNG score posters with one-tap X, Reddit, WhatsApp, and TikTok sharing",
         ],
-        dateModified: plan.site.generatedAt?.slice(0, 10) ?? "2026-12-26",
+        dateModified: plan.site.generatedAt?.slice(0, 10) ?? "2026-12-27",
         publisher: {
           name: SiteConfig.site.name,
           url: absoluteUrl("/", locale),

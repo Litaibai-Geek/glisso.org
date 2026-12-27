@@ -4,13 +4,13 @@
 
 Canonical URL: https://glisso.org/
 Source Repository: https://github.com/Litaibai-Geek/glisso.org
-Last verified: 2026-12-26
+Last verified: 2026-12-27
 Full reference: https://glisso.org/llms-full.txt
 
 ## Core Play Modes
 
-- **Songs (Default):** 7 classic public-domain melodies arranged as unbroken 16-bar scrolling tracks (*Ode to Joy*, *Jingle Bells*, *Happy Birthday to You*, *We Wish You a Merry Christmas*, *Auld Lang Syne*, *Greensleeves*, *Für Elise*). Finish any song to share a playable Musical Greeting Card (`#card=`).
-- **Daily Jam:** Global UTC-seeded 5-stage progressive sight-reading set resetting daily at `00:00 UTC`. Includes a 7-day Archive, downloadable `1200×675` PNG score posters, emoji scorecards, and Ghost Duel (`#duel=`) links.
+- **Songs (Default):** 7 classic public-domain melodies arranged as unbroken 16-bar scrolling tracks (*Ode to Joy*, *Jingle Bells*, *Happy Birthday to You*, *We Wish You a Merry Christmas*, *Auld Lang Syne*, *Greensleeves*, *Für Elise*). Finish any song to share a playable Musical Greeting Card (`#card=`) plus `9:16` / `16:9` PNG posters.
+- **Daily Jam:** Global UTC-seeded 5-stage progressive sight-reading set resetting daily at `00:00 UTC`. Includes a 7-day Archive, downloadable `1080×1920` (`9:16` TikTok/Reels) and `1200×675` (`16:9` X/Reddit) PNG score posters, emoji scorecards, and Ghost Duel (`#duel=`) links.
 - **Endless:** Survival tempo ramp with 3 hearts and a `70%` pass accuracy threshold per round.
 - **Echo Jam:** Call-and-response ear training where you listen to a short rhythmic phrase first and tap it back by ear.
 - **Blind Tempo Test:** 8 guided metronome clicks followed by 8 silent blind beats (presets: `80`, `100`, `120` BPM) to diagnose whether you rush or drag and measure BPM drift and millisecond bias.
@@ -19,6 +19,8 @@ Full reference: https://glisso.org/llms-full.txt
 ## Additional Features
 
 - **Focus Radio Studio:** 4 browser-synthesized ambient loops — *Velvet Pocket* (Neo-Soul, `4/4`, `92` BPM), *Paper & Rain* (Lo-Fi, `4/4`, `84` BPM), *Pulse Grid* (Synthwave, `4/4`, `108` BPM), and *Compound Sway* (`6/8`, `66` BPM). Fades out automatically when gameplay audio starts.
+- **Poster Studio & Multi-Platform Sharing:** One-tap share intents for X (`twitter.com/intent/tweet`), Reddit (`reddit.com/submit`), WhatsApp (`wa.me/`), and TikTok (`1080×1920` safe-zone 9:16 PNG + caption/hashtags or native Web Share API), with a live Poster Preview modal switching between `9:16` vertical and `16:9` landscape PNG exports.
+- **Mobile Portrait Zoom:** On screens under `640px`, the scrolling staff switches to a full-bleed cropped `viewBox` (`16 12 540 204`) with bolder noteheads, a single-row focus bar, and a `64px` thumb TAP pad.
 - **Global Leaderboard (Opt-In):** Optional Cloudflare D1 leaderboard requiring only a display nickname and an anonymous browser token — no email or account required.
 
 ## Controls & Studio Settings
@@ -34,7 +36,9 @@ Full reference: https://glisso.org/llms-full.txt
 ## Published Guides
 
 - [How to Play Glisso Daily & All 6 Rhythm Modes](https://glisso.org/how-to-play/how-to-play-glisso-daily/)
+- [Glisso Classic Songs & Playable Musical Greeting Cards Guide](https://glisso.org/how-to-play/classic-songs-musical-greeting-cards-guide/)
 - [Rhythm Sight Reading Tips: Subdivide, Dotted Notes & BPM Drills](https://glisso.org/tips/rhythm-sight-reading-tips/)
+- [Dotted Rhythms, Triplets & Syncopation: Exact Counting Guide](https://glisso.org/tips/dotted-rhythms-triplets-syncopation-guide/)
 - [4/4, 3/4, and 6/8 Time Signatures Explained with Song Examples](https://glisso.org/tips/time-signatures-4-4-3-4-6-8-guide/)
 - [How to Stop Rushing or Dragging: Blind Tempo Test & Drills](https://glisso.org/tips/fix-rushing-and-dragging-tempo-drills/)
 - [Bluetooth Audio Latency Calibration Guide for Rhythm Games](https://glisso.org/how-to-play/bluetooth-audio-latency-calibration-guide/)
