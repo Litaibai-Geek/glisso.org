@@ -145,10 +145,12 @@ export function StageEffectsCanvas(props: { ref?: Ref<StageEffectsHandle> }) {
       // 4. Floating crisp judgment labels
       const nextTexts: FloatingText[] = []
       ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
       for (const ft of textsRef.current) {
         ft.life += 1
         if (ft.life >= ft.maxLife) continue
-        ft.y += ft.vy
+        const minY = ft.fontSize * 0.75 + 6
+        ft.y = Math.max(minY, ft.y + ft.vy)
         ft.vy *= 0.93
         const p = ft.life / ft.maxLife
         const alpha = p < 0.7 ? 1 : (1 - p) / 0.3
@@ -181,6 +183,10 @@ export function StageEffectsCanvas(props: { ref?: Ref<StageEffectsHandle> }) {
       const rect = canvas.getBoundingClientRect()
       const x = options.normX * rect.width
       const y = options.normY * rect.height
+      const scale = Math.max(0.82, Math.min(1, rect.height / 145))
+      const fontSize = Math.round((options.intense ? 17 : 13.5) * scale)
+      const safeX = Math.max(46, Math.min(rect.width - 46, x))
+      const safeY = Math.max(fontSize + 10, y - 16)
       const count = options.intense ? 18 : 10
       for (let i = 0; i < count; i += 1) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35
@@ -206,14 +212,14 @@ export function StageEffectsCanvas(props: { ref?: Ref<StageEffectsHandle> }) {
         color: options.color,
       })
       textsRef.current.push({
-        x,
-        y: Math.max(24, y - 22),
+        x: safeX,
+        y: safeY,
         vy: -1.65,
         text: options.label,
         color: options.color,
         life: 0,
         maxLife: 34,
-        fontSize: options.intense ? 17 : 13.5,
+        fontSize,
       })
       ensureLoop()
     },

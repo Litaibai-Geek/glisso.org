@@ -43,6 +43,7 @@ type StaffNotationProps = {
   blindCursor?: boolean
   isDemo?: boolean
   compact?: boolean
+  compactViewport?: boolean
   onPadDown?: () => void
   onPadUp?: () => void
 }
@@ -60,9 +61,30 @@ const BEAM_GAP = 7.2
 const HEAD_RX = 7
 const HEAD_RY = 5.2
 
+const DESKTOP_VIEWBOX = { x: 0, y: 0, w: VIEW_W, h: VIEW_H } as const
+const MOBILE_SCROLL_VIEWBOX = { x: 16, y: 12, w: 540, h: 204 } as const
+const MOBILE_STATIC_VIEWBOX = { x: 16, y: 18, w: 878, h: 198 } as const
+
+/** Returns the SVG viewBox geometry tailored for desktop or compact mobile portrait viewports. */
+export function getStaffViewBox(options: { compactViewport: boolean; scrolling: boolean }): {
+  x: number
+  y: number
+  w: number
+  h: number
+} {
+  if (!options.compactViewport) return DESKTOP_VIEWBOX
+  return options.scrolling ? MOBILE_SCROLL_VIEWBOX : MOBILE_STATIC_VIEWBOX
+}
+
 /** Fixed horizontal SVG position of the Golden Hit-Line during scrolling playback. */
 export const SCROLL_HIT_LINE_X = 210
 export const SCROLL_HIT_NORM_X = SCROLL_HIT_LINE_X / VIEW_W
+
+/** Returns normalized X coordinate (0..1) of the Golden Hit-Line for the active viewport viewBox. */
+export function getScrollHitNormX(compactViewport: boolean): number {
+  const vb = getStaffViewBox({ compactViewport, scrolling: true })
+  return (SCROLL_HIT_LINE_X - vb.x) / vb.w
+}
 
 /** Returns horizontal scroll scale in SVG units per integer tick for smooth sight-reading. */
 export function getScrollPixelsPerTick(meter: Meter): number {
@@ -85,10 +107,17 @@ export function getNoteNormCoords(
   ev: RhythmEvent,
   totalTicks: number,
   melodic: boolean,
+  viewport?: { compactViewport?: boolean; scrolling?: boolean },
 ): { normX: number; normY: number } {
+  const scrolling = Boolean(viewport?.scrolling)
+  const vb = getStaffViewBox({
+    compactViewport: Boolean(viewport?.compactViewport),
+    scrolling,
+  })
+  const svgX = scrolling ? SCROLL_HIT_LINE_X : tickToStaffX(ev.startTick, totalTicks)
   return {
-    normX: tickToStaffX(ev.startTick, totalTicks) / VIEW_W,
-    normY: noteCenterY(ev, melodic) / VIEW_H,
+    normX: (svgX - vb.x) / vb.w,
+    normY: (noteCenterY(ev, melodic) - vb.y) / vb.h,
   }
 }
 
@@ -209,6 +238,20 @@ export function StaffNotation(props: StaffNotationProps) {
   const { pattern, resultsById } = props
   const melodic = Boolean(props.melodic)
   const scrolling = Boolean(props.scrolling)
+  const compactViewport = Boolean(props.compactViewport)
+  const vb = getStaffViewBox({ compactViewport, scrolling })
+  const headRx = compactViewport ? 8.2 : HEAD_RX
+  const headRy = compactViewport ? 6.0 : HEAD_RY
+  const stemWidth = compactViewport ? 2.6 : 2.1
+  const staffLineWidth = compactViewport ? 1.55 : 1.35
+  const dotRadius = compactViewport ? 3.1 : 2.5
+  const hitLineStrokeWidth = compactViewport
+    ? props.hitFlash
+      ? 6
+      : 4.2
+    : props.hitFlash
+      ? 5
+      : 3.5
   const pxPerTick = getScrollPixelsPerTick(pattern.meter)
   const xForTick = (tick: number) =>
     scrolling ? tick * pxPerTick : tickToStaffX(tick, pattern.totalTicks)
@@ -444,7 +487,7 @@ export function StaffNotation(props: StaffNotationProps) {
             ? JUDGMENT_META[judgment].stroke
             : "#0f172a"
         const isHollow = ev.ticks >= 24
-        const stemX = x + HEAD_RX - 1
+        const stemX = x + headRx - 1
         const stemTopY = beamTopById.get(ev.id) ?? cy - STEM_HEIGHT
         const isBeamed = beamedIds.has(ev.id)
         return (
@@ -480,7 +523,7 @@ export function StaffNotation(props: StaffNotationProps) {
               x2={stemX}
               y2={stemTopY}
               stroke={color}
-              strokeWidth={2.1}
+              strokeWidth={stemWidth}
               strokeLinecap="round"
             />
             {!isBeamed ? renderSingleFlag({ stemX, stemTopY, ticks: ev.ticks, color }) : null}
@@ -493,12 +536,12 @@ export function StaffNotation(props: StaffNotationProps) {
                   return (
                     <line
                       key={`ld-${ev.id}-${lStep}`}
-                      x1={x - HEAD_RX - 4}
+                      x1={x - headRx - 4}
                       y1={ly}
-                      x2={x + HEAD_RX + 4}
+                      x2={x + headRx + 4}
                       y2={ly}
                       stroke="#334155"
-                      strokeWidth={1.5}
+                      strokeWidth={staffLineWidth}
                     />
                   )
                 })
@@ -512,19 +555,19 @@ export function StaffNotation(props: StaffNotationProps) {
                   return (
                     <line
                       key={`lu-${ev.id}-${lStep}`}
-                      x1={x - HEAD_RX - 4}
+                      x1={x - headRx - 4}
                       y1={ly}
-                      x2={x + HEAD_RX + 4}
+                      x2={x + headRx + 4}
                       y2={ly}
                       stroke="#334155"
-                      strokeWidth={1.5}
+                      strokeWidth={staffLineWidth}
                     />
                   )
                 })
               : null}
             {melodic && ev.accidental ? (
               <text
-                x={x - HEAD_RX - 7}
+                x={x - headRx - 7}
                 y={cy + 5}
                 textAnchor="middle"
                 fontSize="15"
@@ -538,14 +581,14 @@ export function StaffNotation(props: StaffNotationProps) {
             <ellipse
               cx={x}
               cy={cy}
-              rx={HEAD_RX}
-              ry={HEAD_RY}
+              rx={headRx}
+              ry={headRy}
               transform={`rotate(-18 ${x} ${cy})`}
               fill={isHollow ? "#faf6ee" : color}
               stroke={color}
-              strokeWidth={isHollow ? 2.4 : 0.8}
+              strokeWidth={isHollow ? 2.6 : 0.8}
             />
-            {ev.isDotted ? <circle cx={x + HEAD_RX + 5.5} cy={cy - 3.5} r={2.5} fill={color} /> : null}
+            {ev.isDotted ? <circle cx={x + headRx + 5.5} cy={cy - 3.5} r={dotRadius} fill={color} /> : null}
           </g>
         )
       })}
@@ -585,15 +628,15 @@ export function StaffNotation(props: StaffNotationProps) {
   return (
     <div
       key={props.shakeNonce ? `shake-${props.shakeNonce}` : undefined}
-      className={`relative w-full select-none overflow-hidden rounded-none border border-white/25 bg-[#faf6ee] shadow-inner transition ${borderClass} ${
-        props.compact ? "px-2 py-1" : "px-2 py-1.5 sm:px-3"
+      className={`relative w-full select-none overflow-hidden rounded-none border-x-0 border-y border-white/25 bg-[#faf6ee] shadow-inner transition sm:border-x ${borderClass} ${
+        props.compact ? "px-0 py-0.5 sm:px-2 sm:py-1" : "px-0 py-0.5 sm:px-3 sm:py-1.5"
       } ${props.shakeNonce ? "glisso-shake" : ""}`}
       onPointerDown={props.onPadDown}
       onPointerUp={props.onPadUp}
       onPointerCancel={props.onPadUp}
     >
       <svg
-        viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+        viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         className="block h-full w-full touch-none"
         role="img"
         aria-label={`Rhythm sight reading staff for ${pattern.title} in ${pattern.meter} time at ${pattern.bpm} BPM`}
@@ -630,7 +673,7 @@ export function StaffNotation(props: StaffNotationProps) {
               x2={STAFF_RIGHT}
               y2={y}
               stroke="#334155"
-              strokeWidth={1.35}
+              strokeWidth={staffLineWidth}
             />
           )
         })}
@@ -661,7 +704,7 @@ export function StaffNotation(props: StaffNotationProps) {
                 x2={SCROLL_HIT_LINE_X}
                 y2={STAFF_TOP + LINE_GAP * 4 + 34}
                 stroke="url(#glissoPlayheadGrad)"
-                strokeWidth={props.hitFlash ? 5 : 3.5}
+                strokeWidth={hitLineStrokeWidth}
                 strokeLinecap="round"
               />
               <polygon
@@ -778,9 +821,9 @@ export function StaffNotation(props: StaffNotationProps) {
 
       {/* Non-blocking top transition / count-in pill so players can sight-read ahead during drum fills */}
       {props.transitionBanner ? (
-        <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2">
+        <div className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 sm:top-2">
           <div
-            className={`flex items-center gap-3 rounded-full border px-4 py-1.5 shadow-xl backdrop-blur-sm ${
+            className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-2.5 py-1 shadow-xl backdrop-blur-sm sm:gap-3 sm:px-4 sm:py-1.5 ${
               props.transitionBanner.tone === "cyan"
                 ? "border-sky-400/70 bg-slate-950/90 text-sky-100"
                 : props.transitionBanner.tone === "emerald"
@@ -788,15 +831,15 @@ export function StaffNotation(props: StaffNotationProps) {
                   : "border-amber-400/70 bg-slate-950/90 text-amber-100"
             }`}
           >
-            <span className="text-[10px] font-black tracking-[0.18em] uppercase opacity-90">
+            <span className="text-[9.5px] font-black tracking-[0.14em] uppercase opacity-90 sm:text-[10px] sm:tracking-[0.18em]">
               {props.transitionBanner.kicker}
             </span>
-            <span className="text-xs font-bold text-white">{props.transitionBanner.title}</span>
-            <div className="flex gap-1.5">
+            <span className="max-w-[140px] truncate text-[11px] font-bold text-white sm:max-w-none sm:text-xs">{props.transitionBanner.title}</span>
+            <div className="flex gap-1 sm:gap-1.5">
               {Array.from({ length: props.transitionBanner.beatTotal }, (_, idx) => idx + 1).map((num) => (
                 <span
                   key={num}
-                  className={`h-2.5 w-2.5 rounded-full transition ${
+                  className={`h-2 w-2 rounded-full transition sm:h-2.5 sm:w-2.5 ${
                     num <= props.transitionBanner!.beatCount
                       ? "scale-110 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
                       : "bg-slate-600"
@@ -807,19 +850,19 @@ export function StaffNotation(props: StaffNotationProps) {
           </div>
         </div>
       ) : props.countInBeat !== null ? (
-        <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2">
-          <div className="flex items-center gap-3 rounded-full border border-amber-400/70 bg-slate-950/90 px-4 py-1.5 shadow-xl backdrop-blur-sm">
-            <span className="text-[10px] font-black tracking-[0.18em] text-amber-300 uppercase">
+        <div className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 sm:top-2">
+          <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-amber-400/70 bg-slate-950/90 px-2.5 py-1 shadow-xl backdrop-blur-sm sm:gap-3 sm:px-4 sm:py-1.5">
+            <span className="text-[9.5px] font-black tracking-[0.14em] text-amber-300 uppercase sm:text-[10px] sm:tracking-[0.18em]">
               {props.isDemo ? "Listen" : props.blindCursor ? "Pure Read" : "Count In"}
             </span>
-            <span className="font-mono text-sm font-black text-white">
+            <span className="font-mono text-xs font-black text-white sm:text-sm">
               {props.countInBeat}/{countInTotal}
             </span>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1 sm:gap-1.5">
               {Array.from({ length: countInTotal }, (_, idx) => idx + 1).map((beatNum) => (
                 <span
                   key={beatNum}
-                  className={`h-2.5 w-2.5 rounded-full transition ${
+                  className={`h-2 w-2 rounded-full transition sm:h-2.5 sm:w-2.5 ${
                     beatNum <= (props.countInBeat ?? 0)
                       ? "scale-110 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
                       : "bg-slate-600"

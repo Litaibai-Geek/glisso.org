@@ -68,8 +68,8 @@ export function GameStage(props: GameStageProps) {
 
   return (
     <section className="brand-hero-glow border-b border-[#12141A]/15">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 [@media(max-height:500px)]:py-2">
-        <header className="mb-4 text-center [@media(max-height:500px)]:mb-2">
+      <div className="mx-auto max-w-6xl px-0 py-3 sm:px-6 sm:py-6 lg:px-8 [@media(max-height:500px)]:py-2">
+        <header className="mb-4 px-4 text-center sm:px-0 [@media(max-height:500px)]:mb-2">
           <p className="text-[10px] font-bold tracking-[0.22em] text-[#E5484D] uppercase">
             // 00 — Rhythm Sight-Reading Console
           </p>
@@ -83,7 +83,7 @@ export function GameStage(props: GameStageProps) {
 
         <div
           ref={stageRef}
-          className={`relative mx-auto w-full scroll-mt-16 overflow-hidden rounded-none border border-[#12141A] bg-[#12141A] text-[#F4F5F6] shadow-[0_24px_60px_rgba(18,20,26,0.16)] [@media(max-height:500px)]:scroll-mt-2 ${
+          className={`relative mx-auto w-full scroll-mt-16 overflow-hidden rounded-none border-x-0 border-y border-[#12141A] bg-[#12141A] text-[#F4F5F6] shadow-[0_24px_60px_rgba(18,20,26,0.16)] sm:border-x [@media(max-height:500px)]:scroll-mt-2 ${
             props.stageMode === "iframe"
               ? `${ratioClass} min-h-[380px] sm:min-h-[480px]`
               : "min-h-[500px] sm:min-h-[540px] [@media(max-height:500px)]:min-h-[340px]"
@@ -103,7 +103,7 @@ export function GameStage(props: GameStageProps) {
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2 px-4 sm:px-0">
           <button
             type="button"
             onClick={() => setResetNonce((n) => n + 1)}
@@ -128,7 +128,7 @@ export function GameStage(props: GameStageProps) {
         </div>
 
         {((props.controls && props.controls.length > 0) || (props.tips && props.tips.length > 0)) && (
-          <div className="mt-7 grid gap-px border border-[#12141A]/15 bg-[#12141A]/15 md:grid-cols-2">
+          <div className="mx-4 mt-7 grid gap-px border border-[#12141A]/15 bg-[#12141A]/15 sm:mx-0 md:grid-cols-2">
             {props.controls && props.controls.length > 0 && (
               <div className="bg-[#F4F5F6] p-5">
                 <h2 className="nw-display text-sm font-bold tracking-[0.14em] text-[#12141A]">
@@ -163,7 +163,7 @@ export function GameStage(props: GameStageProps) {
         )}
 
         {props.disclaimer && (
-          <p className="mt-4 text-center text-[10.5px] tracking-[0.04em] text-[#12141A]/50">
+          <p className="mt-4 px-4 text-center text-[10.5px] tracking-[0.04em] text-[#12141A]/50 sm:px-0">
             {props.disclaimer}
           </p>
         )}

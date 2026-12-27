@@ -79,10 +79,11 @@ import { SongGreetingCardView } from "./SongGreetingCardView"
 import type { StageEffectsHandle } from "./StageEffectsCanvas"
 import {
   SCROLL_HIT_LINE_X,
-  SCROLL_HIT_NORM_X,
   StaffNotation,
   getNoteNormCoords,
+  getScrollHitNormX,
   getScrollPixelsPerTick,
+  getStaffViewBox,
   tickToStaffX,
   type TransitionBanner,
 } from "./StaffNotation"
@@ -152,6 +153,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [mode, setMode] = useState<GameMode>("songs")
   const [showMoreModes, setShowMoreModes] = useState(false)
   const [showPracticeOptions, setShowPracticeOptions] = useState(false)
+  const [isCompactViewport, setIsCompactViewport] = useState(false)
+  const isCompactViewportRef = useRef(false)
+  isCompactViewportRef.current = isCompactViewport
   const [tempoResetNonce, setTempoResetNonce] = useState(0)
   const lastResetNonceRef = useRef(props.resetNonce ?? 0)
   const moreMenuRef = useRef<HTMLDivElement | null>(null)
@@ -441,7 +445,16 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     }
     window.addEventListener("hashchange", onHashChange)
 
+    const mq = window.matchMedia("(max-width: 639px)")
+    const syncCompact = () => {
+      setIsCompactViewport(mq.matches)
+      isCompactViewportRef.current = mq.matches
+    }
+    syncCompact()
+    mq.addEventListener("change", syncCompact)
+
     return () => {
+      mq.removeEventListener("change", syncCompact)
       window.removeEventListener("hashchange", onHashChange)
       runIdRef.current += 1
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
@@ -791,9 +804,13 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             ev,
             pattern.totalTicks,
             options.startMode === "songs" ? true : profileRef.current.melodic,
+            {
+              compactViewport: isCompactViewportRef.current,
+              scrolling: isScrollingActiveRef.current,
+            },
           )
           effectsRef.current?.burstNote({
-            normX: isScrollingActiveRef.current ? SCROLL_HIT_NORM_X : coords.normX,
+            normX: coords.normX,
             normY: coords.normY,
             color: "#e11d48",
             label: "MISS",
@@ -1124,9 +1141,13 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         bestEvent,
         pattern.totalTicks,
         isSongPlay ? true : profileRef.current.melodic,
+        {
+          compactViewport: isCompactViewportRef.current,
+          scrolling: isScrollingActiveRef.current,
+        },
       )
       effectsRef.current?.burstNote({
-        normX: isScrollingActiveRef.current ? SCROLL_HIT_NORM_X : coords.normX,
+        normX: coords.normX,
         normY: coords.normY,
         color: isBullseye ? "#f59e0b" : JUDGMENT_META[judgment].stroke,
         label: isBullseye ? `✦ +${earned}` : `${JUDGMENT_META[judgment].label} +${earned}`,
@@ -1166,11 +1187,21 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         { id: tapMarkIdRef.current, tick: tapTick, judgment: "miss", isStray: true, deltaMs: null },
       ]
       setTapMarks(tapMarksRef.current)
+      const strayVb = getStaffViewBox({
+        compactViewport: isCompactViewportRef.current,
+        scrolling: isScrollingActiveRef.current,
+      })
       effectsRef.current?.burstNote({
         normX: isScrollingActiveRef.current
-          ? SCROLL_HIT_NORM_X
-          : Math.max(0.15, Math.min(0.92, tickToStaffX(Math.max(0, tapTick), pattern.totalTicks) / 920)),
-        normY: 0.5,
+          ? getScrollHitNormX(isCompactViewportRef.current)
+          : Math.max(
+              0.12,
+              Math.min(
+                0.92,
+                (tickToStaffX(Math.max(0, tapTick), pattern.totalTicks) - strayVb.x) / strayVb.w,
+              ),
+            ),
+        normY: (120 - strayVb.y) / strayVb.h,
         color: "#e11d48",
         label: "EXTRA",
       })
@@ -1621,6 +1652,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       ? Math.max(4, Math.min(96, 50 + (feedback.deltaMs / activeWin.missMs) * 46))
       : 50
   const countInTotal = currentPattern ? getMeterSpec(currentPattern.meter).countInPulses : 4
+  const isActivePlay = tab === "play" && (phase === "playing" || phase === "demo")
   const comboBorderClass =
     phase === "playing" && mult === 4
       ? "ring-2 ring-[#FF6B6B]/80 shadow-[0_0_40px_rgba(255,107,107,0.22)]"
@@ -1631,7 +1663,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   return (
     <div
       ref={rootRef}
-      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-3 text-[#F4F5F6] transition sm:gap-3 sm:p-5 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-2.5 ${comboBorderClass}`}
+      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-2 text-[#F4F5F6] transition sm:gap-3 sm:p-5 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-2.5 ${comboBorderClass}`}
     >
       {/* Studio Popover & Calibration Modal */}
       {showStudio ? (
@@ -1652,8 +1684,54 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         />
       ) : null}
 
+      {/* Compact Mobile Focus Bar during Active Playing / Demo */}
+      {isActivePlay && (
+        <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-1.5 sm:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                stopPlayback()
+                setPhase(lastStageSummary ? "result" : "ready")
+              }}
+              className="min-h-8 shrink-0 rounded-none border border-white/20 bg-[#1B1E26] px-2.5 text-[10px] font-bold tracking-[0.12em] text-[#F4F5F6] uppercase transition hover:border-[#FF6B6B]"
+            >
+              ← Exit
+            </button>
+            <span className="truncate text-[10.5px] font-bold tracking-[0.1em] text-[#F4F5F6]/80 uppercase">
+              {mode === "songs"
+                ? selectedSong?.title ?? "Song"
+                : mode === "daily"
+                  ? `Daily #${dailyIssue}`
+                  : mode === "endless"
+                    ? `Endless R${endless.round}`
+                    : mode === "echo"
+                      ? `Echo R${echoRound}`
+                      : "Practice"}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowStudio(true)}
+              className="min-h-8 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 text-[10px] font-bold tracking-[0.12em] text-[#F4F5F6]/85 uppercase"
+            >
+              Studio
+            </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? "Unmute sound" : "Mute sound"}
+              className="min-h-8 rounded-none border border-white/15 bg-[#1B1E26] px-2 text-xs text-[#F4F5F6]/85"
+            >
+              {muted ? "🔇" : "🔊"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Clean, Minimal Single-Row Top Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5">
+      <div className={`${isActivePlay ? "hidden sm:flex" : "flex"} flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5`}>
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -2092,7 +2170,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             })}
           </div>
 
-          <div className="mx-auto w-full max-w-4xl">
+          <div className="-mx-2 w-[calc(100%+1rem)] max-w-4xl sm:mx-auto sm:w-full">
             <StaffNotation
               pattern={selectedSong.phrases[0] ?? currentPattern!}
               resultsById={{}}
@@ -2101,6 +2179,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               activeBeat={null}
               melodic={true}
               compact
+              compactViewport={isCompactViewport}
             />
           </div>
 
@@ -2148,7 +2227,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             </p>
           </div>
 
-          <div className="w-full max-w-4xl">
+          <div className="-mx-2 w-[calc(100%+1rem)] max-w-4xl sm:mx-auto sm:w-full">
             <StaffNotation
               pattern={currentPattern}
               resultsById={{}}
@@ -2159,6 +2238,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               melodic={profile.melodic}
               holdMode={profile.holdMode}
               compact
+              compactViewport={isCompactViewport}
             />
           </div>
 
@@ -2254,7 +2334,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       {tab === "play" && (phase === "demo" || phase === "playing" || phase === "result") && currentPattern && (
         <div className="my-auto flex flex-col gap-2.5">
           {/* Compact Arcade HUD Bar */}
-          <div className="relative mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 overflow-hidden rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs">
+          <div className="relative mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-1.5 overflow-hidden rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 text-xs sm:gap-2 sm:px-3 sm:py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-white">
                 {mode === "daily"
@@ -2327,7 +2407,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             )}
           </div>
 
-          <div className="mx-auto w-full max-w-4xl">
+          <div className="-mx-2 w-[calc(100%+1rem)] max-w-4xl sm:mx-auto sm:w-full">
             <StaffNotation
               pattern={currentPattern}
               resultsById={resultsById}
@@ -2349,6 +2429,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               holdMode={mode === "songs" ? false : profile.holdMode}
               blindCursor={mode === "songs" ? false : profile.blindCursor}
               isDemo={phase === "demo" || turnHighlight === "band"}
+              compactViewport={isCompactViewport}
               onPadDown={phase === "playing" ? handleTap : undefined}
               onPadUp={phase === "playing" ? handleRelease : undefined}
             />
@@ -2382,7 +2463,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             </div>
           ) : phase === "playing" ? (
             <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
-              <div className="flex w-full items-center gap-3 rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 sm:max-w-xs">
+              <div className="flex w-full items-center gap-3 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 sm:max-w-xs sm:px-3 sm:py-2">
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex justify-between text-[10px] font-semibold text-slate-400">
                     <span>EARLY</span>
@@ -2426,7 +2507,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   handleRelease()
                 }}
                 onPointerCancel={handleRelease}
-                className={`flex h-12 w-full touch-none items-center justify-center gap-2 rounded-none border-2 text-sm font-black tracking-wider uppercase transition sm:max-w-sm ${
+                className={`flex h-16 w-full touch-none items-center justify-center gap-2 rounded-none border-2 text-sm font-black tracking-wider uppercase transition sm:h-12 sm:max-w-sm ${
                   padActive
                     ? "scale-[0.98] border-amber-300 bg-[#FF6B6B] text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.6)]"
                     : turnHighlight === "band"
@@ -2747,7 +2828,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       )}
 
       {/* Minimal Footer Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2 text-[10px] tracking-[0.1em] text-[#F4F5F6]/50 uppercase tabular-nums">
+      <div className={`${isActivePlay ? "hidden sm:flex" : "flex"} flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2 text-[10px] tracking-[0.1em] text-[#F4F5F6]/50 uppercase tabular-nums`}>
         <span>
           <span className="text-[#FF6B6B]">✦</span> ±{activeWin.bullseyeMs}ms Bullseye · 🟩 ±{activeWin.perfectMs}ms · 🟨 ±{activeWin.goodMs}ms · {profile.strictTiming ? "Pro Strict" : "Standard"}
         </span>
