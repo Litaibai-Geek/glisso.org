@@ -194,8 +194,9 @@
   },
   "ads": {
     "enabled": false,
-    "provider": "adsterra",
+    "provider": "adsense",
     "trafficRatio": 0.2,
+    "clientId": "ca-pub-3207466004324942",
     "slots": {},
     "adsterra": {}
   }

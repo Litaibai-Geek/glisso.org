@@ -30,6 +30,9 @@ const metadataBaseUrl = SiteConfig.site.url ?? Env.NEXT_PUBLIC_SITE_URL
 
 const baseMetadata: Metadata = {
   metadataBase: metadataBaseUrl ? new URL(metadataBaseUrl) : undefined,
+  other: SiteConfig.ads.clientId
+    ? { "google-adsense-account": SiteConfig.ads.clientId }
+    : undefined,
   verification: {
     google: Env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
     other: Env.NEXT_PUBLIC_BING_SITE_VERIFICATION
