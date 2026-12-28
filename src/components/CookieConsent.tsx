@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { SiteConfig } from "@/config/SiteConfig"
 import { Link } from "@/libs/I18nNavigation"
+import { getStoredConsent, setStoredConsent } from "@/utils/ConsentStorage"
 
 declare global {
   interface Window {
@@ -19,14 +20,6 @@ const consentCookieName = `${SiteConfig.site.cookieKey}_cookie_consent`
 const adConsentCookieName = `${SiteConfig.site.cookieKey}_ad_consent`
 const usesOptionalAds = SiteConfig.ads.enabled
 const consentCookieMaxAge = 60 * 60 * 24 * 180
-
-function getStoredConsent(cookieName = consentCookieName): "accepted" | "rejected" | "" {
-  const value = document.cookie
-    .split("; ")
-    .find((item) => item.startsWith(`${cookieName}=`))
-    ?.split("=")[1]
-  return value === "accepted" || value === "rejected" ? value : ""
-}
 
 function updateGoogleConsent(analyticsGranted: boolean) {
   window.gtag?.("consent", "update", {
@@ -47,8 +40,25 @@ export function CookieConsent() {
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
-    if (!getStoredConsent() || (usesOptionalAds && !getStoredConsent(adConsentCookieName))) {
+    const storedConsent = getStoredConsent(consentCookieName)
+    const storedAdConsent = usesOptionalAds ? getStoredConsent(adConsentCookieName) : "accepted"
+    if (!storedConsent || (usesOptionalAds && !storedAdConsent)) {
       setIsOpen(true)
+    } else {
+      // Silently re-sync cookie/storage when recovered after Safari clears cookies.
+      setStoredConsent({
+        key: consentCookieName,
+        value: storedConsent,
+        maxAgeSeconds: consentCookieMaxAge,
+      })
+      if (usesOptionalAds && storedAdConsent) {
+        setStoredConsent({
+          key: adConsentCookieName,
+          value: storedAdConsent,
+          maxAgeSeconds: consentCookieMaxAge,
+        })
+      }
+      updateGoogleConsent(storedConsent === "accepted")
     }
     const openPreferences = () => setIsOpen(true)
     window.addEventListener("open-cookie-consent", openPreferences)
@@ -59,9 +69,17 @@ export function CookieConsent() {
   function saveConsent(value: "accepted" | "rejected") {
     const analyticsGranted = value === "accepted"
     const wasShowingAds = usesOptionalAds && getStoredConsent(adConsentCookieName) === "accepted"
-    document.cookie = `${consentCookieName}=${value}; Path=/; Max-Age=${consentCookieMaxAge}; SameSite=Lax; Secure`
+    setStoredConsent({
+      key: consentCookieName,
+      value,
+      maxAgeSeconds: consentCookieMaxAge,
+    })
     if (usesOptionalAds) {
-      document.cookie = `${adConsentCookieName}=${value}; Path=/; Max-Age=${consentCookieMaxAge}; SameSite=Lax; Secure`
+      setStoredConsent({
+        key: adConsentCookieName,
+        value,
+        maxAgeSeconds: consentCookieMaxAge,
+      })
       window.dispatchEvent(new Event("game-ad-consent-updated"))
     }
     updateGoogleConsent(analyticsGranted)

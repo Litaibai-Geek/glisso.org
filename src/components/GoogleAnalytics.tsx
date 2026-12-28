@@ -20,7 +20,7 @@ export function GoogleAnalytics(props: { measurementId: string | undefined }) {
         strategy="afterInteractive"
       />
       <Script id="google-analytics" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} var consentValue = document.cookie.match(/(?:^|; )${SiteConfig.site.cookieKey}_cookie_consent=([^;]*)/)?.[1]; gtag('consent', 'default', { analytics_storage: consentValue === 'accepted' ? 'granted' : 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 }); gtag('js', new Date()); gtag('config', '${props.measurementId}');`}
+        {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} var consentKey = '${SiteConfig.site.cookieKey}_cookie_consent'; var consentValue = document.cookie.match(/(?:^|; )${SiteConfig.site.cookieKey}_cookie_consent=([^;]*)/)?.[1]; if (!consentValue) { try { consentValue = localStorage.getItem(consentKey) || sessionStorage.getItem(consentKey) || ''; } catch (e) { consentValue = ''; } } gtag('consent', 'default', { analytics_storage: consentValue === 'accepted' ? 'granted' : 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 }); gtag('js', new Date()); gtag('config', '${props.measurementId}');`}
       </Script>
     </>
   )

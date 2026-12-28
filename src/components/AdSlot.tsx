@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { SiteConfig } from "@/config/SiteConfig"
 import type { AdPlacement } from "@/config/SiteConfig"
+import { getStoredConsent } from "@/utils/ConsentStorage"
 
 declare global {
   interface Window { adsbygoogle?: Record<string, never>[] }
@@ -14,7 +15,7 @@ const adConsentName = SiteConfig.site.cookieKey + "_ad_consent"
 const adBucketStorageKey = SiteConfig.site.cookieKey + "_ad_bucket"
 
 function hasAdConsent(): boolean {
-  return document.cookie.split("; ").some(item => item === adConsentName + "=accepted")
+  return getStoredConsent(adConsentName) === "accepted"
 }
 
 function useAdBucket(): boolean {
