@@ -12,6 +12,7 @@ import {
 } from "./leaderboardLogic"
 import { getPastUtcDates } from "./rhythmPatterns"
 import { SONG_LIBRARY } from "./songLibrary"
+import { trackGameEvent } from "./glissoAnalytics"
 
 const BOARD_TABS: Array<{ id: LeaderboardBoard; label: string }> = [
   { id: "daily", label: "Daily Jam" },
@@ -379,6 +380,14 @@ export function LeaderboardSubmitBar(props: {
     })
     setSubmitting(false)
     if (res.ok) {
+      trackGameEvent("leaderboard_submit", {
+        board: props.board,
+        board_key: props.boardKey,
+        source: res.source,
+        strict_timing: props.strictTiming,
+        grade: props.grade,
+        score: props.score,
+      })
       const rankText = res.rank ? `#${res.rank} of ${res.totalPlayers}` : "saved"
       const scope = res.source === "global" ? "Global" : "Local preview"
       setStatus({ kind: "ok", message: `${scope}: Ranked ${rankText}!` })

@@ -628,11 +628,28 @@ export function StaffNotation(props: StaffNotationProps) {
   return (
     <div
       key={props.shakeNonce ? `shake-${props.shakeNonce}` : undefined}
+      style={{ WebkitTouchCallout: "none" }}
       className={`relative w-full select-none overflow-hidden rounded-none border-x-0 border-y border-white/25 bg-[#faf6ee] shadow-inner transition sm:border-x ${borderClass} ${
+        props.onPadDown ? "touch-none " : ""
+      }${
         props.compact ? "px-0 py-0.5 sm:px-2 sm:py-1" : "px-0 py-0.5 sm:px-3 sm:py-1.5"
       } ${props.shakeNonce ? "glisso-shake" : ""}`}
-      onPointerDown={props.onPadDown}
-      onPointerUp={props.onPadUp}
+      onPointerDown={
+        props.onPadDown
+          ? (event) => {
+              event.preventDefault()
+              props.onPadDown?.()
+            }
+          : undefined
+      }
+      onPointerUp={
+        props.onPadUp
+          ? (event) => {
+              event.preventDefault()
+              props.onPadUp?.()
+            }
+          : undefined
+      }
       onPointerCancel={props.onPadUp}
     >
       <svg

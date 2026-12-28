@@ -18,6 +18,7 @@ import {
 } from "./shareCardCanvas"
 import { ViralShareBar } from "./ViralShareBar"
 import { buildTempoShareBundle } from "./viralShare"
+import { trackGameEvent } from "./glissoAnalytics"
 
 type BlindTempoTestProps = {
   audioOffsetMs: number
@@ -85,6 +86,12 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
     const computed = computeTempoTestResult({ bpm: targetBpm, samples })
     setResult(computed)
     setPhase("done")
+    trackGameEvent("tempo_test_complete", {
+      bpm: targetBpm,
+      score: computed.score,
+      mae_ms: computed.maeMs,
+      verdict: computed.verdictTitle,
+    })
     props.onComplete(computed)
     engineRef.current?.playFinishChime()
   }
@@ -105,6 +112,7 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
     const startSec = engine.scheduleTempoBlindTest({ bpm, guidedBeats: GUIDED_BEATS })
     startSecRef.current = startSec
     setPhase("running")
+    trackGameEvent("game_start", { mode: "tempo", bpm })
 
     const secPerBeat = 60 / bpm
     const tick = () => {

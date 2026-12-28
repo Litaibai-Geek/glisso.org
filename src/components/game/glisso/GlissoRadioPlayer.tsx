@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { activatePlaybackAudioSession } from "./rhythmAudio"
 
 export type RadioStationId = "neosoul" | "lofi" | "synthwave" | "waltz68"
 
@@ -340,6 +341,7 @@ export function GlissoRadioPlayer(props: {
   }
 
   const startAudio = async (targetIdx: number) => {
+    activatePlaybackAudioSession()
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     if (!AudioCtx) return
     let ctx = ctxRef.current
@@ -351,7 +353,7 @@ export function GlissoRadioPlayer(props: {
       master.connect(ctx.destination)
       masterGainRef.current = master
     }
-    if (ctx.state === "suspended") {
+    if ((ctx.state as string) !== "running") {
       await ctx.resume()
     }
     const master = masterGainRef.current

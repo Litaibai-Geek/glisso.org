@@ -49,6 +49,20 @@ function resolveAudioContextCtor(): AudioContextCtor | null {
   return window.AudioContext ?? win.webkitAudioContext ?? null
 }
 
+/** Sets Safari 17+ audioSession type to playback so Web Audio plays even with the iPhone mute switch on. */
+export function activatePlaybackAudioSession(): void {
+  if (typeof navigator === "undefined" || !("audioSession" in navigator)) return
+  const session = (navigator as Navigator & { audioSession?: unknown }).audioSession
+  if (typeof session !== "object" || session === null || !("type" in session)) return
+  const typedSession = session as { type?: unknown }
+  if (typedSession.type === "playback") return
+  try {
+    typedSession.type = "playback"
+  } catch {
+    // Ignore read-only audioSession shims in unsupported browsers.
+  }
+}
+
 function midiToHz(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12)
 }
@@ -59,6 +73,7 @@ export class RhythmAudioEngine {
   private activeNodes: AudioScheduledSourceNode[] = []
   private noiseBuffer: AudioBuffer | null = null
   private muted = false
+  private primed = false
 
   setMuted(muted: boolean) {
     this.muted = muted
@@ -67,6 +82,7 @@ export class RhythmAudioEngine {
 
   /** Lazily initializes and unlocks the AudioContext from a user gesture. */
   async ensureUnlocked(): Promise<boolean> {
+    activatePlaybackAudioSession()
     if (this.ctx === null) {
       const Ctor = resolveAudioContextCtor()
       if (!Ctor) return false
@@ -76,11 +92,23 @@ export class RhythmAudioEngine {
         return false
       }
     }
-    if (this.ctx.state === "suspended") {
+    if ((this.ctx.state as string) !== "running") {
       try {
         await this.ctx.resume()
       } catch {
         return false
+      }
+    }
+    if (this.ctx.state === "running" && !this.primed) {
+      try {
+        const silentBuffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate)
+        const source = this.ctx.createBufferSource()
+        source.buffer = silentBuffer
+        source.connect(this.ctx.destination)
+        source.start(0)
+        this.primed = true
+      } catch {
+        // Ignore silent-buffer prime errors on restricted contexts.
       }
     }
     return this.ctx.state === "running"
@@ -647,6 +675,7 @@ export class RhythmAudioEngine {
       this.ctx = null
     }
     this.noiseBuffer = null
+    this.primed = false
   }
 
   private getNoiseBuffer(): AudioBuffer | null {

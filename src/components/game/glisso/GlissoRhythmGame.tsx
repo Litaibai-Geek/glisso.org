@@ -101,6 +101,7 @@ import { DailyArchivePanel, StatsSkillPanel } from "./StatsArchivePanels"
 import { LeaderboardPanel, LeaderboardSubmitBar } from "./LeaderboardPanel"
 import type { LeaderboardBoard } from "./leaderboardLogic"
 import { StudioSettingsModal } from "./StudioSettingsModal"
+import { trackGameEvent } from "./glissoAnalytics"
 
 type Phase = "ready" | "demo" | "playing" | "result" | "summary"
 type FlowSubPhase = "fill" | "call" | "play"
@@ -554,6 +555,11 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     setTab("play")
     setMode(options.startMode)
     setPhase("playing")
+    trackGameEvent("game_start", {
+      mode: options.startMode,
+      song_id: options.startMode === "songs" ? songIdRef.current : undefined,
+      daily_date: options.startMode === "daily" ? dailyDateRef.current : undefined,
+    })
     if (window.innerHeight <= 520) {
       rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" })
     }
@@ -823,6 +829,13 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               score: scoreRef.current,
             }),
           )
+          trackGameEvent("song_complete", {
+            song_id: songIdRef.current,
+            accuracy: summary.accuracy,
+            grade,
+            score: scoreRef.current,
+            strict_timing: profileRef.current.strictTiming,
+          })
           engine.playFinishChime()
           setPhase("summary")
           return
@@ -868,6 +881,17 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             dateKey: dailyDateRef.current,
             todayUtcKey: todayUtc,
             summaries: nextSummaries,
+          })
+          const dailyAllResults = nextSummaries.flatMap((item) => item.results)
+          const dailyAllStray = nextSummaries.reduce((sum, item) => sum + item.strayTaps, 0)
+          const dailyAccuracy = computeAccuracy(dailyAllResults, dailyAllStray)
+          trackGameEvent("daily_complete", {
+            daily_date: dailyDateRef.current,
+            accuracy: dailyAccuracy,
+            grade: gradeFromAccuracy(dailyAccuracy),
+            score: scoreRef.current,
+            streak: savedProfile.streak,
+            strict_timing: profileRef.current.strictTiming,
           })
           setProfile(savedProfile)
           engine.playFinishChime()
@@ -934,6 +958,12 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
 
           if (gameOver) {
             stopPlayback()
+            trackGameEvent("endless_complete", {
+              round: cur.round,
+              max_bpm: Math.max(endlessMaxBpm, cur.bpm),
+              score: scoreRef.current,
+              strict_timing: profileRef.current.strictTiming,
+            })
             setLastStageSummary(summary)
             setPhase("summary")
             return

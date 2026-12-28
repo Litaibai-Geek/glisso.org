@@ -8,6 +8,7 @@ import {
   sharePosterNative,
   type ShareBundle,
 } from "./viralShare"
+import { trackGameEvent } from "./glissoAnalytics"
 
 type PosterRatio = "9:16" | "16:9"
 
@@ -68,6 +69,7 @@ export function ViralShareBar(props: ViralShareBarProps) {
   }
 
   const handleTikTokAction = async () => {
+    trackGameEvent("share_click", { channel: "tiktok", context: props.bundle.filenameBase })
     const canvas = buildCanvas("9:16")
     if (!canvas) {
       const ok = await copyTextSafe(props.bundle.tiktokCaption)
@@ -90,6 +92,7 @@ export function ViralShareBar(props: ViralShareBarProps) {
   }
 
   const handleDownload = (targetRatio: PosterRatio) => {
+    trackGameEvent("share_click", { channel: "download_png", context: props.bundle.filenameBase })
     const canvas = buildCanvas(targetRatio)
     if (!canvas) return
     downloadCanvasPng(canvas, filenameFor(targetRatio))
@@ -97,6 +100,7 @@ export function ViralShareBar(props: ViralShareBarProps) {
   }
 
   const handleCopyPoster = async (targetRatio: PosterRatio) => {
+    trackGameEvent("share_click", { channel: "copy_png", context: props.bundle.filenameBase })
     const canvas = buildCanvas(targetRatio)
     if (!canvas) return
     const result = await copyCanvasImage(canvas, filenameFor(targetRatio))
@@ -104,6 +108,7 @@ export function ViralShareBar(props: ViralShareBarProps) {
   }
 
   const handleCopyText = async (text: string, label: string) => {
+    trackGameEvent("share_click", { channel: "copy_text", context: props.bundle.filenameBase })
     const ok = await copyTextSafe(text)
     if (ok) showToast(label)
   }
@@ -116,6 +121,9 @@ export function ViralShareBar(props: ViralShareBarProps) {
           href={intentUrls.x}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackGameEvent("share_click", { channel: "x", context: props.bundle.filenameBase })
+          }
           className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-white/25 bg-[#12141A] px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-[#F4F5F6] uppercase transition hover:border-[#F4F5F6] hover:bg-[#F4F5F6] hover:text-[#12141A]"
         >
           <span aria-hidden="true">𝕏</span>
@@ -125,6 +133,12 @@ export function ViralShareBar(props: ViralShareBarProps) {
           href={intentUrls.reddit}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackGameEvent("share_click", {
+              channel: "reddit",
+              context: props.bundle.filenameBase,
+            })
+          }
           className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-orange-400/50 bg-orange-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-orange-200 uppercase transition hover:border-orange-300 hover:bg-orange-500/30"
         >
           <span>Reddit</span>
@@ -133,6 +147,12 @@ export function ViralShareBar(props: ViralShareBarProps) {
           href={intentUrls.whatsapp}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() =>
+            trackGameEvent("share_click", {
+              channel: "whatsapp",
+              context: props.bundle.filenameBase,
+            })
+          }
           className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-emerald-200 uppercase transition hover:border-emerald-300 hover:bg-emerald-500/30"
         >
           <span>WhatsApp</span>
