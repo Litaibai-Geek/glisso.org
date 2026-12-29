@@ -345,6 +345,9 @@ export function LeaderboardSubmitBar(props: {
   onOpenLeaderboard: (board: LeaderboardBoard, boardKey: string) => void
 }) {
   const [nameInput, setNameInput] = useState(props.playerName)
+  const [editingName, setEditingName] = useState(
+    () => sanitizeLeaderboardName(props.playerName).length < 2,
+  )
   const [submitting, setSubmitting] = useState(false)
   const [status, setStatus] = useState<{
     kind: "idle" | "ok" | "error"
@@ -355,9 +358,12 @@ export function LeaderboardSubmitBar(props: {
     setStatus({ kind: "idle", message: "" })
   }, [props.board, props.boardKey, props.score])
 
+  const cleanSavedName = sanitizeLeaderboardName(nameInput)
+
   const handleSubmit = async () => {
     const clean = sanitizeLeaderboardName(nameInput)
     if (clean.length < 2) {
+      setEditingName(true)
       setStatus({ kind: "error", message: "Enter a nickname (2–16 chars)." })
       return
     }
@@ -380,6 +386,7 @@ export function LeaderboardSubmitBar(props: {
     })
     setSubmitting(false)
     if (res.ok) {
+      setEditingName(false)
       trackGameEvent("leaderboard_submit", {
         board: props.board,
         board_key: props.boardKey,
@@ -397,36 +404,60 @@ export function LeaderboardSubmitBar(props: {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-2 rounded-none border border-white/15 bg-[#1B1E26] px-3.5 py-2.5">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <span className="text-[11px] font-bold tracking-wider text-brand uppercase">
-          Leaderboard
-        </span>
-        <input
-          type="text"
-          maxLength={16}
-          value={nameInput}
-          onChange={(event) => setNameInput(event.target.value)}
-          placeholder="Nickname (2–16)"
-          aria-label="Leaderboard nickname"
-          className="w-36 rounded-none border border-white/15 bg-[#12141A] px-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:border-brand focus:outline-none"
-        />
-        <button
-          type="button"
-          disabled={submitting || !props.playerToken}
-          onClick={() => void handleSubmit()}
-          className="rounded-none bg-brand px-3 py-1 text-xs font-bold text-slate-950 transition hover:bg-brand-hover disabled:opacity-50"
-        >
-          {submitting ? "Posting..." : "Submit Score"}
-        </button>
-        <button
-          type="button"
-          onClick={() => props.onOpenLeaderboard(props.board, props.boardKey)}
-          className="rounded-none border border-white/25 px-2.5 py-1 text-xs font-semibold text-slate-200 transition hover:border-brand hover:text-brand-text"
-        >
-          View Ranks →
-        </button>
-      </div>
+    <div className="mx-auto flex w-full flex-col gap-1.5 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-2">
+      {!editingName && cleanSavedName.length >= 2 ? (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={submitting || !props.playerToken}
+            onClick={() => void handleSubmit()}
+            className="min-h-9 flex-1 truncate rounded-none border border-[#FF6B6B]/60 bg-[#FF6B6B]/15 px-3 py-1.5 text-[11px] font-bold tracking-[0.06em] text-[#FF6B6B] uppercase transition hover:bg-[#FF6B6B] hover:text-[#12141A] disabled:opacity-50"
+          >
+            {submitting ? "Posting..." : `🏆 Post Score as ${cleanSavedName}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingName(true)}
+            className="min-h-9 shrink-0 rounded-none border border-white/15 px-2.5 py-1.5 text-[10.5px] font-semibold text-slate-300 transition hover:border-white/40 hover:text-white"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onOpenLeaderboard(props.board, props.boardKey)}
+            className="min-h-9 shrink-0 rounded-none border border-white/20 px-2.5 py-1.5 text-[10.5px] font-semibold text-slate-200 transition hover:border-brand hover:text-brand-text"
+          >
+            Ranks →
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            maxLength={16}
+            value={nameInput}
+            onChange={(event) => setNameInput(event.target.value)}
+            placeholder="Nickname (2–16)"
+            aria-label="Leaderboard nickname"
+            className="min-h-9 min-w-0 flex-1 rounded-none border border-white/15 bg-[#12141A] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-brand focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={submitting || !props.playerToken}
+            onClick={() => void handleSubmit()}
+            className="min-h-9 shrink-0 rounded-none bg-brand px-3 py-1.5 text-[11px] font-bold text-slate-950 uppercase transition hover:bg-brand-hover disabled:opacity-50"
+          >
+            {submitting ? "..." : "Post"}
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onOpenLeaderboard(props.board, props.boardKey)}
+            className="min-h-9 shrink-0 rounded-none border border-white/20 px-2.5 py-1.5 text-[10.5px] font-semibold text-slate-200 transition hover:border-brand hover:text-brand-text"
+          >
+            Ranks →
+          </button>
+        </div>
+      )}
       {status.kind !== "idle" && (
         <p
           className={`text-center text-[11px] font-semibold ${

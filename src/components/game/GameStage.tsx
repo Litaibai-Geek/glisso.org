@@ -68,15 +68,15 @@ export function GameStage(props: GameStageProps) {
 
   return (
     <section className="brand-hero-glow border-b border-[#12141A]/15">
-      <div className="mx-auto max-w-6xl px-0 py-3 sm:px-6 sm:py-6 lg:px-8 [@media(max-height:500px)]:py-2">
-        <header className="mb-4 px-4 text-center sm:px-0 [@media(max-height:500px)]:mb-2">
-          <p className="text-[10px] font-bold tracking-[0.22em] text-[#E5484D] uppercase">
+      <div className="mx-auto max-w-6xl px-0 py-1.5 sm:px-6 sm:py-6 lg:px-8 [@media(max-height:500px)]:py-2">
+        <header className="mb-1.5 px-4 text-center sm:mb-4 sm:px-0 [@media(max-height:500px)]:mb-2">
+          <p className="hidden text-[10px] font-bold tracking-[0.22em] text-[#E5484D] uppercase sm:block">
             // 00 — Rhythm Sight-Reading Console
           </p>
-          <h1 className="nw-display mt-1.5 text-4xl font-bold leading-none text-[#12141A] sm:text-5xl [@media(max-height:500px)]:text-2xl">
+          <h1 className="nw-display mt-0.5 text-xl font-bold leading-none text-[#12141A] sm:mt-1.5 sm:text-5xl [@media(max-height:500px)]:text-2xl">
             {props.title}
           </h1>
-          <p className="mt-2 text-[10px] font-medium tracking-[0.16em] text-[#12141A]/55 uppercase [@media(max-height:500px)]:mt-1">
+          <p className="mt-1 hidden text-[10px] font-medium tracking-[0.16em] text-[#12141A]/55 uppercase sm:block [@media(max-height:500px)]:mt-1">
             Scrolling 60fps Staff · 7 Classics · UTC Daily · Web Audio
           </p>
         </header>

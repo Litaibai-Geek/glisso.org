@@ -103,6 +103,7 @@ import type { LeaderboardBoard } from "./leaderboardLogic"
 import { StudioSettingsModal } from "./StudioSettingsModal"
 import { trackGameEvent } from "./glissoAnalytics"
 import { centerStageInViewport } from "./stageScroll"
+import { resolveTapElapsedSec } from "./tapTiming"
 
 type Phase = "ready" | "demo" | "playing" | "result" | "summary"
 type FlowSubPhase = "fill" | "call" | "play"
@@ -837,6 +838,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
           })
           engine.playFinishChime()
           setPhase("summary")
+          centerStageInViewport(rootRef.current)
           return
         }
 
@@ -895,6 +897,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
           setProfile(savedProfile)
           engine.playFinishChime()
           setPhase("summary")
+          centerStageInViewport(rootRef.current)
           return
         }
 
@@ -965,6 +968,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             })
             setLastStageSummary(summary)
             setPhase("summary")
+            centerStageInViewport(rootRef.current)
             return
           }
 
@@ -1045,10 +1049,33 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   }
 
   const handleTap = () => {
-    if (phaseRef.current !== "playing" || subPhaseRef.current !== "play") return
+    if (phaseRef.current !== "playing") return
     const engine = audioRef.current
     const pattern = activePatternRef.current
     if (!engine || !pattern) return
+
+    const spec = getMeterSpec(pattern.meter)
+    const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
+    const activeWin = getTimingWindows(profileRef.current.strictTiming)
+    const fillDur = spec.ticksPerBar * secPerTick
+    const phraseDur = pattern.totalTicks * secPerTick
+    const nowSec = engine.nowSeconds()
+
+    const resolved = resolveTapElapsedSec({
+      subPhase: subPhaseRef.current,
+      mode: modeRef.current,
+      nowSec,
+      subStartSec: subStartSecRef.current,
+      fillDurSec: fillDur,
+      phraseDurSec: phraseDur,
+      audioOffsetMs: profileRef.current.audioOffsetMs,
+      earlyWindowMs: activeWin.missMs + 60,
+    })
+    if (!resolved.allowed) return
+
+    const effectiveElapsed = resolved.effectiveElapsedSec
+    const tapTick = effectiveElapsed / secPerTick
+    if (!resolved.isPreEntry && tapTick < -spec.ticksPerPulse * 0.5) return
 
     setPadActive(true)
     setHitFlash(true)
@@ -1056,16 +1083,6 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current)
     padTimerRef.current = window.setTimeout(() => setPadActive(false), 85)
     hitFlashTimerRef.current = window.setTimeout(() => setHitFlash(false), 95)
-
-    const spec = getMeterSpec(pattern.meter)
-    const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
-    const activeWin = getTimingWindows(profileRef.current.strictTiming)
-    const nowSec = engine.nowSeconds()
-    const rawElapsed = nowSec - subStartSecRef.current
-    const effectiveElapsed = rawElapsed - profileRef.current.audioOffsetMs / 1000
-    const tapTick = effectiveElapsed / secPerTick
-
-    if (tapTick < -spec.ticksPerPulse * 0.5) return
 
     let bestEvent: RhythmPattern["events"][number] | null = null
     let bestAbsMs = Number.POSITIVE_INFINITY
@@ -1180,6 +1197,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       syncLiveAccuracy()
       return
     }
+
+    if (resolved.isPreEntry) return
 
     // 75ms double-bounce guard prevents accidental key chatter from registering as a stray penalty.
     if (nowSec - lastJudgedTapSecRef.current < 0.075) return
@@ -1732,8 +1751,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         </div>
       )}
 
-      {/* Clean, Minimal Single-Row Top Navigation Bar */}
-      <div className={`${isActivePlay ? "hidden sm:flex" : "flex"} flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2.5`}>
+      {/* Clean, Minimal Top Navigation Bar */}
+      <div className={`${isActivePlay ? "hidden sm:flex" : "flex"} flex-wrap items-center justify-between gap-1.5 border-b border-white/15 pb-1.5 sm:gap-2 sm:pb-2.5`}>
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -1746,7 +1765,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               key={item.label}
               type="button"
               onClick={item.onClick}
-              className={`min-h-9 rounded-none px-3 py-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:py-1 ${
+              className={`min-h-8 rounded-none px-2.5 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:px-3 ${
                 item.active
                   ? "bg-[#F4F5F6] text-[#12141A]"
                   : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
@@ -1775,7 +1794,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   aria-expanded={showMoreModes}
                   aria-haspopup="menu"
                   onClick={() => setShowMoreModes((open) => !open)}
-                  className={`inline-flex min-h-9 items-center gap-1 rounded-none px-2.5 py-1.5 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:py-1 ${
+                  className={`inline-flex min-h-8 items-center gap-1 rounded-none px-2 py-1 text-[10.5px] font-bold tracking-[0.14em] uppercase transition sm:min-h-0 sm:px-2.5 ${
                     isSecondaryActive
                       ? "bg-[#F4F5F6] text-[#12141A]"
                       : "border border-white/15 bg-[#1B1E26] text-[#F4F5F6]/75 hover:border-[#FF6B6B] hover:text-white"
@@ -1871,7 +1890,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               })
               setTab("leaderboard")
             }}
-            className={`min-h-9 rounded-none border px-2.5 py-1.5 transition sm:min-h-0 sm:py-1 ${
+            className={`min-h-8 rounded-none border px-2 py-1 transition sm:min-h-0 sm:px-2.5 ${
               tab === "leaderboard" || tab === "stats" || tab === "archive"
                 ? "border-[#FF6B6B] bg-[#FF6B6B] text-[#12141A]"
                 : "border-white/15 bg-[#1B1E26] text-[#F4F5F6]/80 hover:border-[#FF6B6B] hover:text-white"
@@ -1882,7 +1901,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
           <button
             type="button"
             onClick={() => setShowStudio(true)}
-            className="min-h-9 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0 sm:py-1"
+            className="min-h-8 rounded-none border border-white/15 bg-[#1B1E26] px-2 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0 sm:px-2.5"
             title="Timing mode, backing groove, instrument kit & latency calibration"
           >
             Studio
@@ -1892,7 +1911,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             onClick={toggleMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
             title={muted ? "Unmute sound" : "Mute sound"}
-            className="min-h-9 rounded-none border border-white/15 bg-[#1B1E26] px-2.5 py-1.5 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0 sm:px-2 sm:py-1"
+            className="min-h-8 rounded-none border border-white/15 bg-[#1B1E26] px-2 py-1 text-[#F4F5F6]/80 transition hover:border-[#FF6B6B] hover:text-white sm:min-h-0"
           >
             {muted ? "🔇" : "🔊"}
           </button>
@@ -2131,18 +2150,18 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
 
       {/* READY Screen — Clean, Focused Songs Picker */}
       {tab === "play" && phase === "ready" && mode === "songs" && selectedSong && (
-        <div className="my-auto flex flex-col gap-4 py-2">
+        <div className="my-auto flex flex-col gap-2.5 py-1 sm:gap-4 sm:py-2">
           <div className="text-center">
-            <h2 className="nw-display text-2xl font-bold text-[#F4F5F6] sm:text-3xl">
+            <h2 className="nw-display text-xl font-bold text-[#F4F5F6] sm:text-3xl">
               {selectedSong.emoji} {selectedSong.title}
             </h2>
-            <p className="mt-1 text-[11px] tracking-[0.12em] text-[#F4F5F6]/55 uppercase tabular-nums">
+            <p className="mt-0.5 truncate text-[10px] tracking-[0.12em] text-[#F4F5F6]/55 uppercase tabular-nums sm:mt-1 sm:text-[11px]">
               {selectedSong.meter} · {selectedSong.bpm} BPM · {selectedSong.phrases.length * 2} Bars (~{estimateSongDurationSec(selectedSong)}s) · {selectedSong.composer}
             </p>
           </div>
 
-          {/* Sharp Industrial Song Picker Strip */}
-          <div className="mx-auto flex w-full max-w-4xl flex-wrap justify-center gap-1.5">
+          {/* Sharp Industrial Song Picker Strip (single horizontal row on mobile) */}
+          <div className="mx-auto flex w-full max-w-4xl flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pb-0">
             {SONG_LIBRARY.map((song) => {
               const active = song.id === selectedSong.id
               const best = profile.songBests[song.id]
@@ -2155,7 +2174,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     setCardWish(song.defaultWish)
                     setActiveSongPattern(null)
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-none border px-3 py-1 text-[11px] font-medium transition ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-none border px-3 py-1.5 text-[11px] font-medium transition sm:py-1 ${
                     active
                       ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#F4F5F6]"
                       : "border-white/15 bg-[#1B1E26] text-[#F4F5F6]/70 hover:border-white/40 hover:text-white"
@@ -2173,7 +2192,12 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             })}
           </div>
 
-          <div className="-mx-2 w-[calc(100%+1rem)] max-w-4xl sm:mx-auto sm:w-full">
+          <button
+            type="button"
+            onClick={() => startSongRun(selectedSong.id)}
+            aria-label={`Play ${selectedSong.title}`}
+            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] sm:mx-auto sm:w-full"
+          >
             <StaffNotation
               pattern={selectedSong.phrases[0] ?? currentPattern!}
               resultsById={{}}
@@ -2184,13 +2208,13 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               compact
               compactViewport={isCompactViewport}
             />
-          </div>
+          </button>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-2.5">
             <button
               type="button"
               onClick={() => startSongRun(selectedSong.id)}
-              className="nw-chamfer bg-[#FF6B6B] px-8 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:-translate-y-0.5 hover:bg-[#F4F5F6]"
+              className="nw-chamfer min-h-11 w-full bg-[#FF6B6B] px-8 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:-translate-y-0.5 hover:bg-[#F4F5F6] sm:w-auto"
             >
               ▶ Play {selectedSong.title}
             </button>
@@ -2199,7 +2223,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               onClick={() => {
                 if (selectedSong.phrases[0]) void startDemoPlayback(selectedSong.phrases[0])
               }}
-              className="rounded-none border border-white/20 bg-transparent px-4 py-2.5 text-xs font-medium tracking-[0.12em] text-[#F4F5F6]/85 uppercase transition hover:border-[#FF6B6B] hover:text-white"
+              className="min-h-9 w-full rounded-none border border-white/20 bg-transparent px-4 py-2 text-xs font-medium tracking-[0.12em] text-[#F4F5F6]/85 uppercase transition hover:border-[#FF6B6B] hover:text-white sm:w-auto sm:py-2.5"
             >
               Hear Preview
             </button>
@@ -2522,7 +2546,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   {turnHighlight === "band"
                     ? "Listening to Band…"
                     : transitionBanner
-                      ? `Get Ready (${transitionBanner.beatCount}/${transitionBanner.beatTotal})`
+                      ? transitionBanner.beatCount >= transitionBanner.beatTotal
+                        ? "TAP ON 1! · Staff or Pad"
+                        : `Get Ready (${transitionBanner.beatCount}/${transitionBanner.beatTotal}) · Tap Staff or Pad`
                       : profile.holdMode
                         ? "HOLD · Space / Tap"
                         : "TAP · Space / Enter"}
@@ -2688,6 +2714,11 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               const mae = computeMaeMs(allRes) ?? 0
               const offsets = allRes.map((r) => r.deltaMs)
               const judgments = allRes.map((r) => r.judgment)
+              const currentSongIdx = SONG_LIBRARY.findIndex((s) => s.id === selectedSong.id)
+              const nextSong =
+                currentSongIdx >= 0 && currentSongIdx + 1 < SONG_LIBRARY.length
+                  ? SONG_LIBRARY[currentSongIdx + 1]
+                  : null
               return (
                 <div className="flex w-full flex-col items-center gap-3">
                   <SongGreetingCardView
@@ -2704,6 +2735,38 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     offsets={offsets}
                     judgments={judgments}
                     muted={muted}
+                    nextSongTitle={nextSong ? nextSong.title : "Daily Jam"}
+                    onPlayNextSong={() => {
+                      if (nextSong) {
+                        setSelectedSongId(nextSong.id)
+                        setCardWish(nextSong.defaultWish)
+                        startSongRun(nextSong.id)
+                      } else {
+                        startDailyJam(activeDailyDate)
+                      }
+                    }}
+                    leaderboardSlot={
+                      <LeaderboardSubmitBar
+                        board="song"
+                        boardKey={selectedSong.id}
+                        playerToken={profile.playerToken}
+                        playerName={profile.playerName}
+                        score={arcadeScore}
+                        accuracy={acc}
+                        grade={gradeFromAccuracy(acc)}
+                        maeMs={mae}
+                        strictTiming={profile.strictTiming}
+                        deltas={offsets}
+                        strayTaps={stray}
+                        meta={{ song: selectedSong.title }}
+                        onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+                        onOpenLeaderboard={(b, key) => {
+                          stopPlayback()
+                          setLeaderboardFocus({ board: b, boardKey: key })
+                          setTab("leaderboard")
+                        }}
+                      />
+                    }
                     onUpdateMeta={(patch) => {
                       if (patch.to !== undefined) setCardTo(patch.to)
                       if (patch.from !== undefined) {
@@ -2716,26 +2779,6 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     onPickAnotherSong={() => {
                       setPhase("ready")
                       centerStageInViewport(rootRef.current)
-                    }}
-                  />
-                  <LeaderboardSubmitBar
-                    board="song"
-                    boardKey={selectedSong.id}
-                    playerToken={profile.playerToken}
-                    playerName={profile.playerName}
-                    score={arcadeScore}
-                    accuracy={acc}
-                    grade={gradeFromAccuracy(acc)}
-                    maeMs={mae}
-                    strictTiming={profile.strictTiming}
-                    deltas={offsets}
-                    strayTaps={stray}
-                    meta={{ song: selectedSong.title }}
-                    onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
-                    onOpenLeaderboard={(b, key) => {
-                      stopPlayback()
-                      setLeaderboardFocus({ board: b, boardKey: key })
-                      setTab("leaderboard")
                     }}
                   />
                 </div>
@@ -2763,7 +2806,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   {profile.streak > 0 ? ` · Streak ${profile.streak}` : ""}
                 </p>
               </div>
-              <pre className="w-full max-w-lg rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
+              <pre className="w-full max-w-lg rounded-none border border-white/15 bg-[#1B1E26] p-2.5 text-left font-mono text-[11px] leading-5 text-slate-100 sm:p-3.5 sm:text-xs sm:leading-6">
                 {dailyShareCard}
               </pre>
               <ViralShareBar
@@ -2841,7 +2884,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   Max {endlessMaxBpm} BPM · {arcadeScore.toLocaleString()} pts
                 </p>
               </div>
-              <pre className="w-full max-w-md rounded-none border border-white/15 bg-[#1B1E26] p-3.5 text-left font-mono text-xs leading-6 text-slate-100">
+              <pre className="w-full max-w-md rounded-none border border-white/15 bg-[#1B1E26] p-2.5 text-left font-mono text-[11px] leading-5 text-slate-100 sm:p-3.5 sm:text-xs sm:leading-6">
                 {endlessShareCard}
               </pre>
               <ViralShareBar
