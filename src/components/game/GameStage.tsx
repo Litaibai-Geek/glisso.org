@@ -86,7 +86,7 @@ export function GameStage(props: GameStageProps) {
           className={`relative mx-auto w-full scroll-mt-16 overflow-hidden rounded-none border-x-0 border-y border-[#12141A] bg-[#12141A] text-[#F4F5F6] shadow-[0_24px_60px_rgba(18,20,26,0.16)] sm:border-x [@media(max-height:500px)]:scroll-mt-2 ${
             props.stageMode === "iframe"
               ? `${ratioClass} min-h-[380px] sm:min-h-[480px]`
-              : "min-h-[500px] sm:min-h-[540px] [@media(max-height:500px)]:min-h-[340px]"
+              : "flex min-h-[500px] flex-col sm:min-h-[540px] [@media(max-height:500px)]:min-h-[340px]"
           }`}
         >
           {props.stageMode === "iframe" && props.iframeUrl ? (

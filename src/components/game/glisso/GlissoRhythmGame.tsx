@@ -102,6 +102,7 @@ import { LeaderboardPanel, LeaderboardSubmitBar } from "./LeaderboardPanel"
 import type { LeaderboardBoard } from "./leaderboardLogic"
 import { StudioSettingsModal } from "./StudioSettingsModal"
 import { trackGameEvent } from "./glissoAnalytics"
+import { centerStageInViewport } from "./stageScroll"
 
 type Phase = "ready" | "demo" | "playing" | "result" | "summary"
 type FlowSubPhase = "fill" | "call" | "play"
@@ -560,9 +561,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       song_id: options.startMode === "songs" ? songIdRef.current : undefined,
       daily_date: options.startMode === "daily" ? dailyDateRef.current : undefined,
     })
-    if (window.innerHeight <= 520) {
-      rootRef.current?.scrollIntoView({ block: "start", behavior: "instant" })
-    }
+    centerStageInViewport(rootRef.current)
 
     activePatternRef.current = options.initialPattern
     await engine.ensureUnlocked()
@@ -1666,7 +1665,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   return (
     <div
       ref={rootRef}
-      className={`relative flex h-full w-full flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-2 text-[#F4F5F6] transition sm:gap-3 sm:p-5 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-2.5 ${comboBorderClass}`}
+      className={`relative flex h-full w-full flex-1 flex-col justify-between gap-2.5 overflow-y-auto bg-[#12141A] p-2 text-[#F4F5F6] transition sm:gap-3 sm:p-5 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:p-2.5 ${comboBorderClass}`}
     >
       {/* Studio Popover & Calibration Modal */}
       {showStudio ? (
@@ -1920,6 +1919,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
           onComplete={(res) =>
             setProfile((prev) => recordTempoTestRun({ profile: prev, score: res.score, maeMs: res.maeMs }))
           }
+          onRequestCenterStage={() => centerStageInViewport(rootRef.current)}
         />
       )}
 
@@ -2625,6 +2625,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     <div className="border-t border-white/10 pt-2">
                       <ViralShareBar
                         compact
+                        shareLabel="Share Duel"
                         hash={duelHash}
                         bundle={buildDuelShareBundle({
                           playerName: duelPlayer,
@@ -2674,6 +2675,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     onPickAnotherSong={() => {
                       setIncomingCard(null)
                       setPhase("ready")
+                      centerStageInViewport(rootRef.current)
                     }}
                   />
                 )
@@ -2711,7 +2713,10 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                       if (patch.wish !== undefined) setCardWish(patch.wish)
                     }}
                     onPlaySong={() => startSongRun(selectedSong.id)}
-                    onPickAnotherSong={() => setPhase("ready")}
+                    onPickAnotherSong={() => {
+                      setPhase("ready")
+                      centerStageInViewport(rootRef.current)
+                    }}
                   />
                   <LeaderboardSubmitBar
                     board="song"
@@ -2762,6 +2767,25 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 {dailyShareCard}
               </pre>
               <ViralShareBar
+                primaryAction={
+                  <button
+                    type="button"
+                    onClick={() => startDailyJam(activeDailyDate)}
+                    className="nw-chamfer min-h-11 bg-brand px-6 py-2.5 text-xs font-black tracking-[0.12em] text-slate-950 uppercase transition hover:bg-brand-hover"
+                  >
+                    Play Again
+                  </button>
+                }
+                shareLabel="Share"
+                secondaryAction={
+                  <button
+                    type="button"
+                    onClick={startEndlessArcade}
+                    className="text-xs font-bold tracking-[0.1em] text-emerald-300/90 uppercase underline-offset-4 transition hover:text-emerald-200 hover:underline"
+                  >
+                    Play Endless →
+                  </button>
+                }
                 bundle={buildDailyShareBundle({
                   dateLabel: activeDailyDate,
                   summaries: effectiveSummaryRows,
@@ -2785,13 +2809,6 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 }
                 copyLabel="Copy Emoji"
               />
-              <button
-                type="button"
-                onClick={startEndlessArcade}
-                className="min-h-9 rounded-none border border-emerald-400/60 bg-emerald-500/15 px-4 py-2 text-xs font-bold tracking-[0.1em] text-emerald-200 uppercase hover:border-emerald-300"
-              >
-                Play Endless →
-              </button>
               <LeaderboardSubmitBar
                 board="daily"
                 boardKey={activeDailyDate}
@@ -2828,6 +2845,16 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 {endlessShareCard}
               </pre>
               <ViralShareBar
+                primaryAction={
+                  <button
+                    type="button"
+                    onClick={startEndlessArcade}
+                    className="nw-chamfer min-h-11 bg-brand px-6 py-2.5 text-xs font-black tracking-[0.12em] text-slate-950 uppercase transition hover:bg-brand-hover"
+                  >
+                    Play Again
+                  </button>
+                }
+                shareLabel="Share"
                 bundle={buildEndlessShareBundle({
                   round: endless.round,
                   score: arcadeScore,
@@ -2854,13 +2881,6 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 }
                 copyLabel="Copy Result"
               />
-              <button
-                type="button"
-                onClick={startEndlessArcade}
-                className="min-h-9 rounded-none bg-brand px-6 py-2.5 text-xs font-black tracking-[0.1em] text-slate-950 uppercase hover:bg-brand-hover"
-              >
-                Play Again (Space)
-              </button>
               <LeaderboardSubmitBar
                 board="endless"
                 boardKey="all"

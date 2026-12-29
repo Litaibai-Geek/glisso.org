@@ -202,8 +202,8 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
         </div>
       </div>
 
-      {/* Live Wish Display */}
-      {props.wishText && (
+      {/* Live Wish Display (Incoming Card Only) */}
+      {props.variant === "incoming" && props.wishText && (
         <blockquote
           className="border-l-2 bg-[#1B1E26] px-4 py-2.5 text-sm italic text-[#F4F5F6]/90"
           style={{ borderLeftColor: theme.accent }}
@@ -282,76 +282,94 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
         </div>
       </div>
 
-      {/* Personalize Card Inputs (Share Mode) */}
-      {props.variant === "share" && props.onUpdateMeta && (
-        <div className="grid gap-2 sm:grid-cols-3">
-          <input
-            type="text"
-            maxLength={20}
-            value={props.toName}
-            onChange={(e) => props.onUpdateMeta?.({ to: e.target.value })}
-            placeholder="To (e.g. Sarah)"
-            aria-label="Recipient name"
-            className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
-          />
-          <input
-            type="text"
-            maxLength={16}
-            value={props.fromName}
-            onChange={(e) => props.onUpdateMeta?.({ from: e.target.value })}
-            placeholder="From (Your name)"
-            aria-label="Sender name"
-            className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
-          />
-          <input
-            type="text"
-            maxLength={48}
-            value={props.wishText}
-            onChange={(e) => props.onUpdateMeta?.({ wish: e.target.value })}
-            placeholder="Short message…"
-            aria-label="Greeting message"
-            className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
-          />
-        </div>
-      )}
-
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         {props.variant === "share" ? (
-          <div className="flex w-full flex-col items-center gap-3">
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleCopyGiftLink()}
-                className="nw-chamfer px-5 py-2.5 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:brightness-110"
-                style={{ backgroundColor: theme.accent }}
-              >
-                {copiedState === "link" ? "Gift Link Copied!" : "Copy Musical Gift Link"}
-              </button>
+          <ViralShareBar
+            primaryAction={
               <button
                 type="button"
                 onClick={() => {
                   stopAudio()
                   props.onPlaySong()
                 }}
-                className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
+                className="nw-chamfer min-h-11 px-6 py-2.5 text-xs font-black tracking-[0.12em] text-[#12141A] uppercase transition hover:brightness-110"
+                style={{ backgroundColor: theme.accent }}
               >
                 Play Again
               </button>
+            }
+            shareLabel="Share / Gift Card"
+            secondaryAction={
               <button
                 type="button"
                 onClick={() => {
                   stopAudio()
                   props.onPickAnotherSong()
                 }}
-                className="rounded-none border border-white/15 px-3 py-2.5 text-[11px] font-medium tracking-[0.1em] text-[#F4F5F6]/80 uppercase hover:border-white/40"
+                className="text-xs font-semibold tracking-[0.1em] text-[#F4F5F6]/70 uppercase underline-offset-4 transition hover:text-white hover:underline"
               >
                 More Songs
               </button>
-            </div>
-
-            <ViralShareBar
-              bundle={buildSongCardShareBundle({
+            }
+            extraShareContent={
+              <div className="space-y-2.5">
+                {props.onUpdateMeta && (
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={props.toName}
+                      onChange={(e) => props.onUpdateMeta?.({ to: e.target.value })}
+                      placeholder="To (e.g. Sarah)"
+                      aria-label="Recipient name"
+                      className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={16}
+                      value={props.fromName}
+                      onChange={(e) => props.onUpdateMeta?.({ from: e.target.value })}
+                      placeholder="From (Your name)"
+                      aria-label="Sender name"
+                      className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      maxLength={48}
+                      value={props.wishText}
+                      onChange={(e) => props.onUpdateMeta?.({ wish: e.target.value })}
+                      placeholder="Short message…"
+                      aria-label="Greeting message"
+                      className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
+                    />
+                  </div>
+                )}
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyGiftLink()}
+                    className="min-h-9 px-4 py-2 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:brightness-110"
+                    style={{ backgroundColor: theme.accent }}
+                  >
+                    {copiedState === "link" ? "Gift Link Copied!" : "Copy Musical Gift Link"}
+                  </button>
+                </div>
+              </div>
+            }
+            bundle={buildSongCardShareBundle({
+              song,
+              to: safeTo,
+              from: safeFrom,
+              wish: safeWish,
+              accuracy: props.accuracy,
+              grade,
+              maeMs: props.maeMs,
+              giftUrl,
+            })}
+            hash={cardHash}
+            renderVerticalPoster={() =>
+              renderVerticalSongCardPosterCanvas({
                 song,
                 to: safeTo,
                 from: safeFrom,
@@ -359,38 +377,25 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                 accuracy: props.accuracy,
                 grade,
                 maeMs: props.maeMs,
-                giftUrl,
-              })}
-              hash={cardHash}
-              renderVerticalPoster={() =>
-                renderVerticalSongCardPosterCanvas({
-                  song,
-                  to: safeTo,
-                  from: safeFrom,
-                  wish: safeWish,
-                  accuracy: props.accuracy,
-                  grade,
-                  maeMs: props.maeMs,
-                  score: props.score,
-                  judgments: props.judgments,
-                })
-              }
-              renderLandscapePoster={() =>
-                renderSongCardPosterCanvas({
-                  song,
-                  to: safeTo,
-                  from: safeFrom,
-                  wish: safeWish,
-                  accuracy: props.accuracy,
-                  grade,
-                  maeMs: props.maeMs,
-                  score: props.score,
-                  judgments: props.judgments,
-                })
-              }
-              copyLabel="Copy Message"
-            />
-          </div>
+                score: props.score,
+                judgments: props.judgments,
+              })
+            }
+            renderLandscapePoster={() =>
+              renderSongCardPosterCanvas({
+                song,
+                to: safeTo,
+                from: safeFrom,
+                wish: safeWish,
+                accuracy: props.accuracy,
+                grade,
+                maeMs: props.maeMs,
+                score: props.score,
+                judgments: props.judgments,
+              })
+            }
+            copyLabel="Copy Message"
+          />
         ) : (
           <>
             <button

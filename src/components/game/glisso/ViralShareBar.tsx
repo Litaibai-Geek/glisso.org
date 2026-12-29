@@ -19,11 +19,16 @@ type ViralShareBarProps = {
   renderVerticalPoster?: () => HTMLCanvasElement
   renderLandscapePoster?: () => HTMLCanvasElement
   copyLabel?: string
+  primaryAction?: React.ReactNode
+  secondaryAction?: React.ReactNode
+  shareLabel?: string
+  extraShareContent?: React.ReactNode
+  defaultExpanded?: boolean
 }
 
 /** Reusable multi-platform viral share bar supporting X, Reddit, WhatsApp, and 9:16 TikTok posters. */
 export function ViralShareBar(props: ViralShareBarProps) {
-  const [ratio, setRatio] = useState<PosterRatio>("9:16")
+  const [shareOpen, setShareOpen] = useState(Boolean(props.defaultExpanded))
   const [toast, setToast] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewSrc, setPreviewSrc] = useState<string | null>(null)
@@ -60,7 +65,7 @@ export function ViralShareBar(props: ViralShareBarProps) {
   const filenameFor = (targetRatio: PosterRatio) =>
     `${props.bundle.filenameBase}-${targetRatio === "9:16" ? "9x16" : "16x9"}.png`
 
-  const openPreview = (targetRatio: PosterRatio = ratio) => {
+  const openPreview = (targetRatio: PosterRatio = "9:16") => {
     const canvas = buildCanvas(targetRatio)
     if (!canvas) return
     setPreviewRatio(targetRatio)
@@ -115,114 +120,111 @@ export function ViralShareBar(props: ViralShareBarProps) {
 
   return (
     <div className={`w-full ${props.compact ? "max-w-full" : "max-w-xl"}`}>
-      {/* Primary Social Channels */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
-        <a
-          href={intentUrls.x}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() =>
-            trackGameEvent("share_click", { channel: "x", context: props.bundle.filenameBase })
-          }
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-white/25 bg-[#12141A] px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-[#F4F5F6] uppercase transition hover:border-[#F4F5F6] hover:bg-[#F4F5F6] hover:text-[#12141A]"
+      {/* Primary Action Row */}
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        {props.primaryAction}
+        <button
+          type="button"
+          aria-expanded={shareOpen}
+          onClick={() => setShareOpen((open) => !open)}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-none border font-bold tracking-[0.1em] uppercase transition ${
+            props.compact
+              ? "min-h-8 px-3 py-1 text-[10.5px]"
+              : "min-h-11 px-5 py-2.5 text-xs"
+          } ${
+            shareOpen
+              ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#FF6B6B]"
+              : "border-white/25 bg-[#1B1E26] text-[#F4F5F6] hover:border-[#FF6B6B] hover:text-white"
+          }`}
         >
-          <span aria-hidden="true">𝕏</span>
-          <span>Post</span>
-        </a>
-        <a
-          href={intentUrls.reddit}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() =>
-            trackGameEvent("share_click", {
-              channel: "reddit",
-              context: props.bundle.filenameBase,
-            })
-          }
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-orange-400/50 bg-orange-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-orange-200 uppercase transition hover:border-orange-300 hover:bg-orange-500/30"
-        >
-          <span>Reddit</span>
-        </a>
-        <a
-          href={intentUrls.whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() =>
-            trackGameEvent("share_click", {
-              channel: "whatsapp",
-              context: props.bundle.filenameBase,
-            })
-          }
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-emerald-200 uppercase transition hover:border-emerald-300 hover:bg-emerald-500/30"
-        >
-          <span>WhatsApp</span>
-        </a>
-        {hasVertical && (
-          <button
-            type="button"
-            onClick={() => void handleTikTokAction()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-none bg-[#FF6B6B] px-3.5 py-1.5 text-[10.5px] font-black tracking-[0.1em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6]"
-          >
-            <span>TikTok 9:16</span>
-          </button>
-        )}
+          <span>{shareOpen ? "Hide Share" : (props.shareLabel ?? "Share")}</span>
+          {!shareOpen && <span aria-hidden="true">↗</span>}
+        </button>
       </div>
 
-      {/* Poster Format Toggle & Utility Row */}
-      {(hasPoster || !props.compact) && (
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[10px]">
-          {hasVertical && hasLandscape && (
-            <div className="inline-flex border border-white/15 bg-[#12141A] p-0.5">
-              {(["9:16", "16:9"] as const).map((opt) => (
+      {props.secondaryAction && (
+        <div className="mt-2 flex justify-center">{props.secondaryAction}</div>
+      )}
+
+      {/* Collapsible Share Tray */}
+      {shareOpen && (
+        <div className="mt-3 space-y-2.5 rounded-none border border-white/15 bg-[#12141A]/85 p-3">
+          {props.extraShareContent}
+
+          {(hasPoster || !props.compact) && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {!props.compact && (
                 <button
-                  key={opt}
                   type="button"
-                  onClick={() => setRatio(opt)}
-                  className={`px-2 py-1 font-mono font-bold transition ${
-                    ratio === opt
-                      ? "bg-[#FF6B6B] text-[#12141A]"
-                      : "text-[#F4F5F6]/65 hover:text-white"
-                  }`}
+                  onClick={() => void handleCopyText(props.bundle.copyText, "Scorecard copied!")}
+                  className="min-h-9 rounded-none border border-white/20 bg-[#1B1E26] px-3 py-1.5 text-[10.5px] font-bold tracking-[0.08em] text-[#F4F5F6] uppercase transition hover:border-[#FF6B6B]"
                 >
-                  {opt}
+                  {props.copyLabel ?? "Copy Result"}
                 </button>
-              ))}
+              )}
+              {hasPoster && (
+                <button
+                  type="button"
+                  onClick={() => openPreview(hasVertical ? "9:16" : "16:9")}
+                  className="min-h-9 rounded-none border border-white/20 bg-[#1B1E26] px-3 py-1.5 text-[10.5px] font-bold tracking-[0.08em] text-[#F4F5F6] uppercase transition hover:border-[#FF6B6B]"
+                >
+                  Score Poster
+                </button>
+              )}
             </div>
           )}
-          {hasPoster && (
-            <>
-              <button
-                type="button"
-                onClick={() => openPreview(ratio)}
-                className="min-h-8 rounded-none border border-white/20 bg-[#1B1E26] px-2.5 py-1 font-bold tracking-[0.08em] text-[#F4F5F6] uppercase transition hover:border-[#FF6B6B]"
-              >
-                Preview {ratio}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleCopyPoster(ratio)}
-                className="min-h-8 rounded-none border border-white/20 bg-[#1B1E26] px-2.5 py-1 font-bold tracking-[0.08em] text-[#F4F5F6]/90 uppercase transition hover:border-[#FF6B6B]"
-              >
-                Copy PNG
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownload(ratio)}
-                className="min-h-8 rounded-none border border-white/15 px-2.5 py-1 font-semibold tracking-[0.08em] text-[#F4F5F6]/75 uppercase transition hover:border-white/40 hover:text-white"
-              >
-                Save PNG
-              </button>
-            </>
-          )}
-          {!props.compact && (
-            <button
-              type="button"
-              onClick={() => void handleCopyText(props.bundle.copyText, "Scorecard copied!")}
-              className="min-h-8 rounded-none border border-white/15 px-2.5 py-1 font-semibold tracking-[0.08em] text-[#F4F5F6]/75 uppercase transition hover:border-white/40 hover:text-white"
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <a
+              href={intentUrls.x}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackGameEvent("share_click", { channel: "x", context: props.bundle.filenameBase })
+              }
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-white/25 bg-[#12141A] px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-[#F4F5F6] uppercase transition hover:border-[#F4F5F6] hover:bg-[#F4F5F6] hover:text-[#12141A]"
             >
-              {props.copyLabel ?? "Copy Text"}
-            </button>
-          )}
+              <span aria-hidden="true">𝕏</span>
+              <span>Post</span>
+            </a>
+            <a
+              href={intentUrls.reddit}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackGameEvent("share_click", {
+                  channel: "reddit",
+                  context: props.bundle.filenameBase,
+                })
+              }
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-orange-400/50 bg-orange-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-orange-200 uppercase transition hover:border-orange-300 hover:bg-orange-500/30"
+            >
+              <span>Reddit</span>
+            </a>
+            <a
+              href={intentUrls.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                trackGameEvent("share_click", {
+                  channel: "whatsapp",
+                  context: props.bundle.filenameBase,
+                })
+              }
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-none border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-[10.5px] font-bold tracking-[0.1em] text-emerald-200 uppercase transition hover:border-emerald-300 hover:bg-emerald-500/30"
+            >
+              <span>WhatsApp</span>
+            </a>
+            {hasVertical && (
+              <button
+                type="button"
+                onClick={() => void handleTikTokAction()}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-none bg-[#FF6B6B] px-3.5 py-1.5 text-[10.5px] font-black tracking-[0.1em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6]"
+              >
+                <span>TikTok 9:16</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

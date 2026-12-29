@@ -31,6 +31,7 @@ type BlindTempoTestProps = {
   onSavePlayerName: (name: string) => void
   onOpenLeaderboard: (board: LeaderboardBoard, boardKey: string) => void
   onComplete: (result: TempoTestResult) => void
+  onRequestCenterStage?: () => void
 }
 
 const BPM_PRESETS = [80, 100, 120] as const
@@ -112,6 +113,7 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
     const startSec = engine.scheduleTempoBlindTest({ bpm, guidedBeats: GUIDED_BEATS })
     startSecRef.current = startSec
     setPhase("running")
+    props.onRequestCenterStage?.()
     trackGameEvent("game_start", { mode: "tempo", bpm })
 
     const secPerBeat = 60 / bpm
@@ -368,6 +370,16 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
           </div>
 
           <ViralShareBar
+            primaryAction={
+              <button
+                type="button"
+                onClick={() => void startTest()}
+                className="nw-chamfer min-h-11 bg-brand px-6 py-2.5 text-xs font-black tracking-[0.12em] text-slate-950 uppercase transition hover:bg-brand-hover"
+              >
+                Play Again ({result.bpm} BPM)
+              </button>
+            }
+            shareLabel="Share"
             bundle={buildTempoShareBundle({
               result,
               origin: typeof window !== "undefined" ? window.location.origin : "https://glisso.org",
@@ -377,14 +389,6 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
             renderLandscapePoster={() => renderTempoTestPosterCanvas(result)}
             copyLabel="Copy Text"
           />
-
-          <button
-            type="button"
-            onClick={() => void startTest()}
-            className="min-h-9 rounded-none border border-white/20 px-4 py-1.5 text-xs font-semibold text-slate-200 hover:border-[#FF6B6B] hover:text-white"
-          >
-            Retry ({result.bpm} BPM)
-          </button>
 
           <LeaderboardSubmitBar
             board="tempo"
