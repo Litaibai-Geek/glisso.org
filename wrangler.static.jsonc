@@ -17,7 +17,7 @@
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/leaderboard", "/api/leaderboard/*"],
+    "run_worker_first": ["/api/leaderboard", "/api/leaderboard/*", "/api/card", "/api/card/*"],
     "not_found_handling": "404-page",
     "html_handling": "force-trailing-slash"
   },

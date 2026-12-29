@@ -6,6 +6,11 @@ import {
   type LeaderboardGrade,
   type StrictFilter,
 } from "../src/components/game/glisso/leaderboardLogic"
+import {
+  generateShortCardId,
+  isValidShortCardId,
+  validateSharedCardRecord,
+} from "../src/components/game/glisso/sharedCardLogic"
 
 interface D1Result<T> {
   results: T[]
@@ -49,6 +54,95 @@ const COOLDOWN_MS = 3000
 const TOP_LIMIT = 50
 const VALID_BOARDS = new Set<string>(["daily", "song", "endless", "tempo"])
 const VALID_FILTERS = new Set<string>(["all", "standard", "strict"])
+let sharedCardsReady = false
+
+async function ensureSharedCardsTable(db: D1Database): Promise<void> {
+  if (sharedCardsReady) return
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS shared_cards (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL CHECK (kind IN ('card', 'duel')),
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      )`,
+    )
+    .run()
+  sharedCardsReady = true
+}
+
+async function handleCreateCard(request: Request, env: LeaderboardEnv): Promise<Response> {
+  if (!env.DB) {
+    return jsonResponse({ error: "D1 binding not configured." }, 503)
+  }
+
+  const bodyResult = await readBoundedBody(request)
+  if (!bodyResult.ok) {
+    return jsonResponse({ error: "Request payload too large." }, 413)
+  }
+
+  let rawJson: unknown
+  try {
+    rawJson = JSON.parse(bodyResult.text)
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400)
+  }
+
+  const validated = validateSharedCardRecord(rawJson)
+  if (!validated.ok) {
+    return jsonResponse({ error: validated.error }, validated.status)
+  }
+
+  await ensureSharedCardsTable(env.DB)
+  const payloadJson = JSON.stringify(validated.data.payload)
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const id = generateShortCardId(7)
+    try {
+      await env.DB.prepare("INSERT INTO shared_cards (id, kind, payload_json) VALUES (?, ?, ?)")
+        .bind(id, validated.data.kind, payloadJson)
+        .run()
+      return jsonResponse({ ok: true, id }, 201)
+    } catch {
+      // Retry on rare primary-key collision.
+    }
+  }
+
+  return jsonResponse({ error: "Could not allocate short card link." }, 500)
+}
+
+async function handleGetCard(id: string, env: LeaderboardEnv): Promise<Response> {
+  if (!env.DB) {
+    return jsonResponse({ error: "D1 binding not configured." }, 503)
+  }
+  if (!isValidShortCardId(id)) {
+    return jsonResponse({ error: "Invalid short card id." }, 400)
+  }
+
+  await ensureSharedCardsTable(env.DB)
+  const row = await env.DB.prepare("SELECT kind, payload_json FROM shared_cards WHERE id = ?")
+    .bind(id)
+    .first<{ kind: string; payload_json: string }>()
+  if (!row) {
+    return jsonResponse({ error: "Shared card not found." }, 404)
+  }
+
+  let payload: unknown
+  try {
+    payload = JSON.parse(row.payload_json)
+  } catch {
+    return jsonResponse({ error: "Stored card data is invalid." }, 500)
+  }
+
+  return new Response(JSON.stringify({ ok: true, id, kind: row.kind, payload }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
+    },
+  })
+}
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -359,6 +453,23 @@ const worker = {
         }
         if (request.method === "POST") {
           return await handlePost(request, env)
+        }
+        return jsonResponse({ error: "Method not allowed." }, 405)
+      }
+      if (url.pathname === "/api/card") {
+        if (request.method === "POST") {
+          return await handleCreateCard(request, env)
+        }
+        if (request.method === "GET") {
+          const id = url.searchParams.get("id") ?? ""
+          return await handleGetCard(id, env)
+        }
+        return jsonResponse({ error: "Method not allowed." }, 405)
+      }
+      if (url.pathname.startsWith("/api/card/")) {
+        if (request.method === "GET") {
+          const id = url.pathname.slice("/api/card/".length)
+          return await handleGetCard(id, env)
         }
         return jsonResponse({ error: "Method not allowed." }, 405)
       }

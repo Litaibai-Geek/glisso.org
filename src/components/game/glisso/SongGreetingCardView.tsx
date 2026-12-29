@@ -20,6 +20,8 @@ import {
 import { SONG_THEME_META } from "./songLibrary"
 import { ViralShareBar } from "./ViralShareBar"
 import { buildSongCardShareBundle, copyTextSafe } from "./viralShare"
+import { createShortCard } from "./sharedCardClient"
+import { encodeShortCardHash } from "./sharedCardLogic"
 
 type SongGreetingCardViewProps = {
   song: SongDefinition
@@ -72,6 +74,8 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
   const [copiedState, setCopiedState] = useState<"none" | "link">("none")
+  const [shortCard, setShortCard] = useState<{ key: string; id: string } | null>(null)
+  const [shortPending, setShortPending] = useState(false)
 
   const engineRef = useRef<RhythmAudioEngine | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -129,25 +133,53 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
     rafRef.current = window.requestAnimationFrame(tick)
   }
 
-  const buildCardHash = (): string => {
-    const payload: MusicalCardPayload = {
-      s: song.id,
-      to: sanitizeCardText(props.toName, 20) || "Friend",
-      fr: sanitizeCardText(props.fromName, 16) || "Someone",
-      w: sanitizeCardText(props.wishText, 48),
-      k: props.soundKit,
-      a: props.accuracy,
-      p: props.maeMs,
-      o: props.offsets,
+  const buildCardPayload = (): MusicalCardPayload => ({
+    s: song.id,
+    to: sanitizeCardText(props.toName, 20) || "Friend",
+    fr: sanitizeCardText(props.fromName, 16) || "Someone",
+    w: sanitizeCardText(props.wishText, 48),
+    k: props.soundKit,
+    a: props.accuracy,
+    p: props.maeMs,
+    o: props.offsets,
+  })
+
+  const safeTo = sanitizeCardText(props.toName, 20) || "Friend"
+  const safeFrom = sanitizeCardText(props.fromName, 16) || "Someone"
+  const safeWish = sanitizeCardText(props.wishText, 48)
+  const cardKey = JSON.stringify([
+    song.id,
+    safeTo,
+    safeFrom,
+    safeWish,
+    props.soundKit,
+    props.accuracy,
+    props.maeMs,
+  ])
+  const activeShortId = shortCard?.key === cardKey ? shortCard.id : null
+  const shortHash = activeShortId ? encodeShortCardHash(activeShortId) : undefined
+
+  const ensureShortCardId = async (): Promise<string | null> => {
+    if (shortCard?.key === cardKey) {
+      return shortCard.id
     }
-    return encodeMusicalCardHash(payload)
+    setShortPending(true)
+    const id = await createShortCard({ kind: "card", payload: buildCardPayload() })
+    setShortPending(false)
+    if (id) {
+      setShortCard({ key: cardKey, id })
+    }
+    return id
   }
 
-  const buildGiftUrl = (): string =>
-    `${window.location.origin}${window.location.pathname}${buildCardHash()}`
-
   const handleCopyGiftLink = async () => {
-    const ok = await copyTextSafe(buildGiftUrl())
+    const origin = window.location.origin
+    const pathname = window.location.pathname
+    const shortId = await ensureShortCardId()
+    const url = shortId
+      ? `${origin}${pathname}${encodeShortCardHash(shortId)}`
+      : `${origin}${pathname}${encodeMusicalCardHash(buildCardPayload())}`
+    const ok = await copyTextSafe(url)
     if (ok) {
       window.getSelection()?.removeAllRanges()
       setCopiedState("link")
@@ -155,14 +187,10 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
     }
   }
 
-  const safeTo = sanitizeCardText(props.toName, 20) || "Friend"
-  const safeFrom = sanitizeCardText(props.fromName, 16) || "Someone"
-  const safeWish = sanitizeCardText(props.wishText, 48)
-  const cardHash = buildCardHash()
   const giftUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}${window.location.pathname}${cardHash}`
-      : `https://glisso.org/${cardHash}`
+      ? `${window.location.origin}${window.location.pathname}${shortHash ?? ""}`
+      : `https://glisso.org/${shortHash ?? ""}`
 
   const totalBars = Math.max(24, Math.min(48, props.judgments.length || 32))
   const activeHeadIdx = playing ? Math.floor(progress * totalBars) : -1
@@ -349,6 +377,14 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
             <ViralShareBar
               compact
               shareLabel="Share / Gift Card"
+              onShareOpen={() => void ensureShortCardId()}
+              shareStatusHint={
+                shortPending
+                  ? "Creating short playback link…"
+                  : activeShortId
+                    ? `Short link ready: glisso.org/#c=${activeShortId}`
+                    : undefined
+              }
               secondaryAction={
                 props.onPlayNextSong && props.nextSongTitle ? (
                   <button
@@ -372,6 +408,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                         maxLength={20}
                         value={props.toName}
                         onChange={(e) => props.onUpdateMeta?.({ to: e.target.value })}
+                        onBlur={() => void ensureShortCardId()}
                         placeholder="To (e.g. Sarah)"
                         aria-label="Recipient name"
                         className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
@@ -381,6 +418,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                         maxLength={16}
                         value={props.fromName}
                         onChange={(e) => props.onUpdateMeta?.({ from: e.target.value })}
+                        onBlur={() => void ensureShortCardId()}
                         placeholder="From (Your name)"
                         aria-label="Sender name"
                         className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
@@ -390,6 +428,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                         maxLength={48}
                         value={props.wishText}
                         onChange={(e) => props.onUpdateMeta?.({ wish: e.target.value })}
+                        onBlur={() => void ensureShortCardId()}
                         placeholder="Short message…"
                         aria-label="Greeting message"
                         className="rounded-none border border-white/15 bg-[#1B1E26] px-3 py-2 text-xs text-[#F4F5F6] placeholder:text-[#F4F5F6]/40 focus:border-[#FF6B6B] focus:outline-none"
@@ -402,7 +441,11 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                       onClick={() => void handleCopyGiftLink()}
                       className="min-h-9 bg-[#FF6B6B] px-4 py-2 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6]"
                     >
-                      {copiedState === "link" ? "Gift Link Copied!" : "Copy Musical Gift Link"}
+                      {copiedState === "link"
+                        ? "Gift Link Copied!"
+                        : shortPending
+                          ? "Generating Link…"
+                          : "Copy Musical Gift Link"}
                     </button>
                   </div>
                 </div>
@@ -417,7 +460,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                 maeMs: props.maeMs,
                 giftUrl,
               })}
-              hash={cardHash}
+              hash={shortHash}
               renderVerticalPoster={() =>
                 renderVerticalSongCardPosterCanvas({
                   song,

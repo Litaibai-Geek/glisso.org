@@ -27,3 +27,10 @@ CREATE INDEX IF NOT EXISTS idx_lb_all_rank
 
 CREATE INDEX IF NOT EXISTS idx_lb_token_recent
   ON leaderboard_entries (player_token, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS shared_cards (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('card', 'duel')),
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);

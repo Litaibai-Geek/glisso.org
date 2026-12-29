@@ -24,6 +24,8 @@ type ViralShareBarProps = {
   shareLabel?: string
   extraShareContent?: React.ReactNode
   defaultExpanded?: boolean
+  onShareOpen?: () => void
+  shareStatusHint?: string
 }
 
 /** Reusable multi-platform viral share bar supporting X, Reddit, WhatsApp, and 9:16 TikTok posters. */
@@ -126,7 +128,13 @@ export function ViralShareBar(props: ViralShareBarProps) {
         <button
           type="button"
           aria-expanded={shareOpen}
-          onClick={() => setShareOpen((open) => !open)}
+          onClick={() => {
+            setShareOpen((open) => {
+              const next = !open
+              if (next) props.onShareOpen?.()
+              return next
+            })
+          }}
           className={`inline-flex items-center justify-center gap-1.5 rounded-none border font-bold tracking-[0.1em] uppercase transition ${
             props.compact
               ? "min-h-8 px-3 py-1 text-[10.5px]"
@@ -149,6 +157,11 @@ export function ViralShareBar(props: ViralShareBarProps) {
       {/* Collapsible Share Tray */}
       {shareOpen && (
         <div className="mt-3 space-y-2.5 rounded-none border border-white/15 bg-[#12141A]/85 p-3">
+          {props.shareStatusHint && (
+            <p className="text-center font-mono text-[10px] text-[#F4F5F6]/55">
+              {props.shareStatusHint}
+            </p>
+          )}
           {props.extraShareContent}
 
           {(hasPoster || !props.compact) && (

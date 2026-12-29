@@ -104,6 +104,8 @@ import { StudioSettingsModal } from "./StudioSettingsModal"
 import { trackGameEvent } from "./glissoAnalytics"
 import { centerStageInViewport } from "./stageScroll"
 import { resolveTapElapsedSec } from "./tapTiming"
+import { createShortCard, fetchSharedCard } from "./sharedCardClient"
+import { decodeShortCardId, encodeShortCardHash } from "./sharedCardLogic"
 
 type Phase = "ready" | "demo" | "playing" | "result" | "summary"
 type FlowSubPhase = "fill" | "call" | "play"
@@ -222,6 +224,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [comboPopNonce, setComboPopNonce] = useState(0)
   const [lastStageSummary, setLastStageSummary] = useState<StageSummary | null>(null)
   const [copiedState, setCopiedState] = useState<"none" | "link" | "duel">("none")
+  const [shortDuel, setShortDuel] = useState<{ key: string; id: string } | null>(null)
 
   const rootRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<RhythmAudioEngine | null>(null)
@@ -328,48 +331,70 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     dailyPatternsRef.current = todayDaily
     audioRef.current = new RhythmAudioEngine()
 
+    const applyCardPayload = (card: MusicalCardPayload): boolean => {
+      const targetSong = getSongById(card.s)
+      if (!targetSong) return false
+      stopPlayback()
+      setIncomingDuel(null)
+      setIncomingChallenge(null)
+      setSelectedSongId(targetSong.id)
+      songIdRef.current = targetSong.id
+      setIncomingCard(card)
+      setMode("songs")
+      setTab("play")
+      setPhase("summary")
+      return true
+    }
+
+    const applyDuelPayload = (duel: DuelPayload): boolean => {
+      stopPlayback()
+      setIncomingCard(null)
+      setIncomingChallenge(null)
+      setIncomingDuel(duel)
+      setPracticeMeter(duel.m)
+      setPracticeDifficulty(duel.d)
+      setPracticeFocus(duel.f)
+      setPracticeBpm(duel.b)
+      setPracticeNonce(duel.n)
+      setPracticePattern(
+        buildPracticePattern({
+          meter: duel.m,
+          difficulty: duel.d,
+          focus: duel.f,
+          bpm: duel.b,
+          nonce: duel.n,
+        }),
+      )
+      setMode("practice")
+      setTab("play")
+      setPhase("ready")
+      setProfile((prev) => ({ ...prev, melodic: duel.l === 1 }))
+      return true
+    }
+
     const applyHash = (rawHash: string): boolean => {
+      const shortId = decodeShortCardId(rawHash)
+      if (shortId) {
+        void fetchSharedCard(shortId).then((record) => {
+          if (record?.kind === "card" && applyCardPayload(record.payload)) {
+            return
+          }
+          if (record?.kind === "duel" && applyDuelPayload(record.payload)) {
+            return
+          }
+          setMode("songs")
+          setTab("play")
+          setPhase("ready")
+        })
+        return true
+      }
       const card = decodeMusicalCardHash(rawHash)
       const duel = card ? null : decodeDuelHash(rawHash)
       const challenge = card || duel ? null : decodeChallengeHash(rawHash)
       if (card) {
-        const targetSong = getSongById(card.s)
-        if (targetSong) {
-          stopPlayback()
-          setIncomingDuel(null)
-          setIncomingChallenge(null)
-          setSelectedSongId(targetSong.id)
-          songIdRef.current = targetSong.id
-          setIncomingCard(card)
-          setMode("songs")
-          setTab("play")
-          setPhase("summary")
-          return true
-        }
+        return applyCardPayload(card)
       } else if (duel) {
-        stopPlayback()
-        setIncomingCard(null)
-        setIncomingChallenge(null)
-        setIncomingDuel(duel)
-        setPracticeMeter(duel.m)
-        setPracticeDifficulty(duel.d)
-        setPracticeFocus(duel.f)
-        setPracticeBpm(duel.b)
-        setPracticeNonce(duel.n)
-        setPracticePattern(
-          buildPracticePattern({
-            meter: duel.m,
-            difficulty: duel.d,
-            focus: duel.f,
-            bpm: duel.b,
-            nonce: duel.n,
-          }),
-        )
-        setMode("practice")
-        setTab("play")
-        setPhase("ready")
-        setProfile((prev) => ({ ...prev, melodic: duel.l === 1 }))
-        return true
+        return applyDuelPayload(duel)
       } else if (challenge) {
         stopPlayback()
         setIncomingCard(null)
@@ -1613,31 +1638,43 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     blindCursor: profile.blindCursor,
   })
 
+  const buildDuelPayload = (): DuelPayload => ({
+    m: practiceMeter,
+    d: practiceDifficulty,
+    f: practiceFocus,
+    b: practiceBpm,
+    n: practiceNonce,
+    l: profile.melodic ? 1 : 0,
+    u: sanitizePlayerName(profile.playerName || "Player"),
+    a: lastStageSummary?.accuracy ?? 0,
+    p: lastStageSummary ? (computeMaeMs(lastStageSummary.results) ?? 0) : 0,
+    o: lastStageSummary ? lastStageSummary.results.map((r) => r.deltaMs) : [],
+  })
+
+  const ensureShortDuelId = async (payload: DuelPayload): Promise<string | null> => {
+    const key = JSON.stringify([payload.m, payload.d, payload.f, payload.b, payload.n, payload.u, payload.a, payload.p])
+    if (shortDuel?.key === key) {
+      return shortDuel.id
+    }
+    const id = await createShortCard({ kind: "duel", payload })
+    if (id) {
+      setShortDuel({ key, id })
+    }
+    return id
+  }
+
   const handleCopy = async (kind: "link" | "duel") => {
     let text = ""
     if (kind === "duel") {
-      const offsets = lastStageSummary ? lastStageSummary.results.map((r) => r.deltaMs) : []
-      const mae = lastStageSummary ? (computeMaeMs(lastStageSummary.results) ?? 0) : 0
-      const playerName = sanitizePlayerName(profile.playerName || "Player")
-      const accuracy = lastStageSummary?.accuracy ?? 0
-      const hash = encodeDuelHash({
-        m: practiceMeter,
-        d: practiceDifficulty,
-        f: practiceFocus,
-        b: practiceBpm,
-        n: practiceNonce,
-        l: profile.melodic ? 1 : 0,
-        u: playerName,
-        a: accuracy,
-        p: mae,
-        o: offsets,
-      })
+      const duelPayload = buildDuelPayload()
+      const shortId = await ensureShortDuelId(duelPayload)
+      const hash = shortId ? encodeShortCardHash(shortId) : encodeDuelHash(duelPayload)
       text = formatDuelShareText({
-        playerName,
-        meter: practiceMeter,
-        bpm: practiceBpm,
-        accuracy,
-        maeMs: mae,
+        playerName: duelPayload.u,
+        meter: duelPayload.m,
+        bpm: duelPayload.b,
+        accuracy: duelPayload.a,
+        maeMs: duelPayload.p,
         url: `${window.location.origin}${window.location.pathname}${hash}`,
       })
     } else {
@@ -2630,21 +2667,21 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                   </div>
                 </div>
                 {mode === "practice" && (() => {
-                  const duelOffsets = lastStageSummary.results.map((r) => r.deltaMs)
-                  const duelMae = computeMaeMs(lastStageSummary.results) ?? 0
-                  const duelPlayer = sanitizePlayerName(profile.playerName || "Player")
-                  const duelHash = encodeDuelHash({
-                    m: practiceMeter,
-                    d: practiceDifficulty,
-                    f: practiceFocus,
-                    b: practiceBpm,
-                    n: practiceNonce,
-                    l: profile.melodic ? 1 : 0,
-                    u: duelPlayer,
-                    a: lastStageSummary.accuracy,
-                    p: duelMae,
-                    o: duelOffsets,
-                  })
+                  const duelPayload = buildDuelPayload()
+                  const duelKey = JSON.stringify([
+                    duelPayload.m,
+                    duelPayload.d,
+                    duelPayload.f,
+                    duelPayload.b,
+                    duelPayload.n,
+                    duelPayload.u,
+                    duelPayload.a,
+                    duelPayload.p,
+                  ])
+                  const activeShortDuelId = shortDuel?.key === duelKey ? shortDuel.id : null
+                  const shortDuelHash = activeShortDuelId
+                    ? encodeShortCardHash(activeShortDuelId)
+                    : undefined
                   const origin = typeof window !== "undefined" ? window.location.origin : "https://glisso.org"
                   const pathname = typeof window !== "undefined" ? window.location.pathname : "/"
                   return (
@@ -2652,15 +2689,21 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                       <ViralShareBar
                         compact
                         shareLabel="Share Duel"
-                        hash={duelHash}
+                        onShareOpen={() => void ensureShortDuelId(duelPayload)}
+                        shareStatusHint={
+                          activeShortDuelId
+                            ? `Short duel link ready: glisso.org/#c=${activeShortDuelId}`
+                            : undefined
+                        }
+                        hash={shortDuelHash}
                         bundle={buildDuelShareBundle({
-                          playerName: duelPlayer,
-                          meter: practiceMeter,
-                          difficulty: practiceDifficulty,
-                          bpm: practiceBpm,
-                          accuracy: lastStageSummary.accuracy,
-                          maeMs: duelMae,
-                          duelUrl: `${origin}${pathname}${duelHash}`,
+                          playerName: duelPayload.u,
+                          meter: duelPayload.m,
+                          difficulty: duelPayload.d,
+                          bpm: duelPayload.b,
+                          accuracy: duelPayload.a,
+                          maeMs: duelPayload.p,
+                          duelUrl: `${origin}${pathname}${shortDuelHash ?? ""}`,
                         })}
                       />
                     </div>

@@ -58,6 +58,17 @@ describe("viralShare", () => {
     )
   })
 
+  it("omits UTM parameters for short card hash links", () => {
+    const url = buildTrackedShareUrl({
+      origin: "https://glisso.org",
+      pathname: "/",
+      source: "x",
+      campaign: "song",
+      hash: "#c=7kP2mX9",
+    })
+    expect(url).toBe("https://glisso.org/#c=7kP2mX9")
+  })
+
   it("builds Daily share copy tailored for X, Reddit, WhatsApp, and TikTok", () => {
     const bundle = buildDailyShareBundle({
       dateLabel: "2026-12-26",

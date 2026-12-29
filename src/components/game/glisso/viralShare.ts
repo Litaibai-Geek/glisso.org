@@ -52,6 +52,9 @@ export function buildTrackedShareUrl(options: {
   hash?: string
 }): string {
   const url = safeBaseUrl(options.origin, options.pathname)
+  if (options.hash && options.hash.startsWith("#c=")) {
+    return `${url.origin}${url.pathname}${options.hash}`
+  }
   url.searchParams.set("utm_source", options.source)
   url.searchParams.set("utm_medium", "social")
   url.searchParams.set("utm_campaign", options.campaign)
