@@ -11,6 +11,13 @@ import {
   isValidShortCardId,
   validateSharedCardRecord,
 } from "../src/components/game/glisso/sharedCardLogic"
+import { isConsentRequiredCountry } from "../src/utils/ConsentRegion"
+
+interface CfRequest extends Request {
+  cf?: {
+    country?: string
+  }
+}
 
 interface D1Result<T> {
   results: T[]
@@ -444,6 +451,22 @@ const worker = {
       return Response.redirect(`https://glisso.org${url.pathname}${url.search}`, 301)
     }
     try {
+      if (url.pathname === "/api/consent-region") {
+        if (request.method !== "GET") {
+          return jsonResponse({ error: "Method not allowed." }, 405)
+        }
+        const cfCountry = (request as CfRequest).cf?.country ?? null
+        const requiresConsent = isConsentRequiredCountry(cfCountry)
+        return new Response(JSON.stringify({ country: cfCountry, requiresConsent }), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "private, no-store",
+            Vary: "CF-IPCountry",
+            "X-Content-Type-Options": "nosniff",
+          },
+        })
+      }
       if (url.pathname === "/api/leaderboard/health" && request.method === "GET") {
         return jsonResponse({ ok: true, d1Bound: Boolean(env.DB) })
       }

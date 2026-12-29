@@ -18,8 +18,55 @@ declare global {
 
 const consentCookieName = `${SiteConfig.site.cookieKey}_cookie_consent`
 const adConsentCookieName = `${SiteConfig.site.cookieKey}_ad_consent`
+const consentRegionStorageKey = `${SiteConfig.site.cookieKey}_consent_region`
 const usesOptionalAds = SiteConfig.ads.enabled
 const consentCookieMaxAge = 60 * 60 * 24 * 180
+const REGION_TIMEOUT_MS = 1200
+
+function readCachedRegion(): "open" | "strict" | "" {
+  try {
+    const raw = window.sessionStorage.getItem(consentRegionStorageKey)
+    return raw === "open" || raw === "strict" ? raw : ""
+  } catch {
+    return ""
+  }
+}
+
+function writeCachedRegion(region: "open" | "strict"): void {
+  try {
+    window.sessionStorage.setItem(consentRegionStorageKey, region)
+  } catch {
+    // Ignore restricted sessionStorage errors.
+  }
+}
+
+async function fetchRequiresConsent(): Promise<boolean> {
+  const cached = readCachedRegion()
+  if (cached) {
+    return cached === "strict"
+  }
+
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), REGION_TIMEOUT_MS)
+  try {
+    const response = await fetch("/api/consent-region", {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
+    if (response.ok) {
+      const data = (await response.json()) as { requiresConsent?: unknown }
+      if (typeof data.requiresConsent === "boolean") {
+        writeCachedRegion(data.requiresConsent ? "strict" : "open")
+        return data.requiresConsent
+      }
+    }
+  } catch {
+    // Fail safe to requiring explicit opt-in consent when region lookup fails.
+  } finally {
+    window.clearTimeout(timer)
+  }
+  return true
+}
 
 function updateGoogleConsent(analyticsGranted: boolean) {
   window.gtag?.("consent", "update", {
@@ -40,11 +87,10 @@ export function CookieConsent() {
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
+    let cancelled = false
     const storedConsent = getStoredConsent(consentCookieName)
     const storedAdConsent = usesOptionalAds ? getStoredConsent(adConsentCookieName) : "accepted"
-    if (!storedConsent || (usesOptionalAds && !storedAdConsent)) {
-      setIsOpen(true)
-    } else {
+    if (storedConsent && (!usesOptionalAds || storedAdConsent)) {
       // Silently re-sync cookie/storage when recovered after Safari clears cookies.
       setStoredConsent({
         key: consentCookieName,
@@ -59,11 +105,22 @@ export function CookieConsent() {
         })
       }
       updateGoogleConsent(storedConsent === "accepted")
+    } else {
+      void fetchRequiresConsent().then((requiresConsent) => {
+        if (cancelled) return
+        if (requiresConsent) {
+          setIsOpen(true)
+        } else {
+          updateGoogleConsent(true)
+        }
+      })
     }
     const openPreferences = () => setIsOpen(true)
     window.addEventListener("open-cookie-consent", openPreferences)
-    return () =>
+    return () => {
+      cancelled = true
       window.removeEventListener("open-cookie-consent", openPreferences)
+    }
   }, [])
 
   function saveConsent(value: "accepted" | "rejected") {

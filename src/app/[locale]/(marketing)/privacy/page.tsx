@@ -111,8 +111,13 @@ export default async function PrivacyPage(props: PrivacyPageProps) {
         <section data-privacy-section="optional-services">
           <h2>Optional analytics and future advertising</h2>
           <p>
-            Optional analytics scripts remain disabled unless you explicitly
-            accept them via the privacy banner. Glisso currently runs with
+            In the European Economic Area (EEA), the United Kingdom, and
+            Switzerland, optional analytics scripts remain disabled unless you
+            explicitly accept them via the privacy banner. In other regions
+            (including the United States), analytics with advertising storage
+            disabled may run by default to help measure performance and gameplay
+            trends, and you can opt out at any time through{" "}
+            <strong>Cookie settings</strong>. Glisso currently runs with
             display advertising disabled to prioritize playability and fast page
             loads. If advertising is enabled in the future (for example through
             Adsterra), ad scripts will respect your Cookie settings consent
@@ -124,11 +129,14 @@ export default async function PrivacyPage(props: PrivacyPageProps) {
         <section data-privacy-section="consent">
           <h2>Consent and your choices</h2>
           <p>
-            Where consent is required, optional analytics and future advertising
-            storage stay off until you opt in. You can update or withdraw your
-            choice at any time via <strong>Cookie settings</strong> in the
-            footer. For privacy inquiries or correction requests, please visit
-            the <Link href="/contact/">Contact page</Link>.
+            We determine regional consent defaults at the edge using your
+            request country code (without storing your IP address in analytics).
+            In the EEA, UK, and Switzerland, optional analytics and future
+            advertising storage stay off until you opt in. Elsewhere, you can
+            update or withdraw analytics permission at any time via{" "}
+            <strong>Cookie settings</strong> in the footer. For privacy
+            inquiries or correction requests, please visit the{" "}
+            <Link href="/contact/">Contact page</Link>.
           </p>
         </section>
 
@@ -137,7 +145,7 @@ export default async function PrivacyPage(props: PrivacyPageProps) {
           <p>
             We update this policy whenever site features, analytics, advertising
             configuration, or legal requirements change. Last updated: December
-            26, 2026.
+            29, 2026.
           </p>
         </section>
       </div>
