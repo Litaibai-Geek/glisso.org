@@ -22,6 +22,7 @@ import { ViralShareBar } from "./ViralShareBar"
 import { buildSongCardShareBundle, copyTextSafe } from "./viralShare"
 import { createShortCard } from "./sharedCardClient"
 import { encodeShortCardHash } from "./sharedCardLogic"
+import { trackGameEvent } from "./glissoAnalytics"
 
 type SongGreetingCardViewProps = {
   song: SongDefinition
@@ -172,7 +173,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
     return id
   }
 
-  const handleCopyGiftLink = async () => {
+  const handleCopyGiftLink = async (): Promise<string | false> => {
     const origin = window.location.origin
     const pathname = window.location.pathname
     const shortId = await ensureShortCardId()
@@ -181,10 +182,16 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
       : `${origin}${pathname}${encodeMusicalCardHash(buildCardPayload())}`
     const ok = await copyTextSafe(url)
     if (ok) {
+      trackGameEvent("share_click", {
+        channel: "copy_text",
+        context: `glisso-${song.id}-card`,
+      })
       window.getSelection()?.removeAllRanges()
       setCopiedState("link")
       window.setTimeout(() => setCopiedState("none"), 2400)
+      return shortId ? "Short link copied!" : "Gift link copied!"
     }
+    return false
   }
 
   const giftUrl =
@@ -376,7 +383,15 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
 
             <ViralShareBar
               compact
-              shareLabel="Share / Gift Card"
+              quickCopyLabel={
+                shortPending
+                  ? "Generating…"
+                  : copiedState === "link"
+                    ? "Short Link Copied!"
+                    : "🔗 Copy Short Link"
+              }
+              onQuickCopy={handleCopyGiftLink}
+              shareLabel="More Share"
               onShareOpen={() => void ensureShortCardId()}
               shareStatusHint={
                 shortPending
@@ -445,7 +460,7 @@ export function SongGreetingCardView(props: SongGreetingCardViewProps) {
                         ? "Gift Link Copied!"
                         : shortPending
                           ? "Generating Link…"
-                          : "Copy Musical Gift Link"}
+                          : "Update & Copy Custom Card Link"}
                     </button>
                   </div>
                 </div>

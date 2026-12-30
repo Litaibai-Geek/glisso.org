@@ -26,6 +26,9 @@ type ViralShareBarProps = {
   defaultExpanded?: boolean
   onShareOpen?: () => void
   shareStatusHint?: string
+  quickCopyLabel?: string
+  /** Custom handler for the one-tap copy button; caller is responsible for tracking share_click when supplied. */
+  onQuickCopy?: () => Promise<boolean | string | void> | void
 }
 
 /** Reusable multi-platform viral share bar supporting X, Reddit, WhatsApp, and 9:16 TikTok posters. */
@@ -120,11 +123,37 @@ export function ViralShareBar(props: ViralShareBarProps) {
     if (ok) showToast(label)
   }
 
+  const handleQuickCopy = async () => {
+    if (props.onQuickCopy) {
+      const outcome = await props.onQuickCopy()
+      if (typeof outcome === "string" && outcome) {
+        showToast(outcome)
+      } else if (outcome === true) {
+        showToast("Copied!")
+      }
+      return
+    }
+    await handleCopyText(props.bundle.copyText, "Scorecard copied!")
+  }
+
   return (
     <div className={`w-full ${props.compact ? "max-w-full" : "max-w-xl"}`}>
       {/* Primary Action Row */}
       <div className="flex flex-wrap items-center justify-center gap-2.5">
         {props.primaryAction}
+        {props.quickCopyLabel && (
+          <button
+            type="button"
+            onClick={() => void handleQuickCopy()}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-none border font-bold tracking-[0.1em] uppercase transition ${
+              props.compact
+                ? "min-h-9 flex-1 border-[#FF6B6B]/60 bg-[#FF6B6B]/15 px-3 py-1.5 text-[10.5px] text-[#FF6B6B] hover:bg-[#FF6B6B] hover:text-[#12141A]"
+                : "min-h-11 border-white/25 bg-[#1B1E26] px-5 py-2.5 text-xs text-[#F4F5F6] hover:border-[#FF6B6B] hover:text-white"
+            }`}
+          >
+            <span>{props.quickCopyLabel}</span>
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={shareOpen}
@@ -137,15 +166,19 @@ export function ViralShareBar(props: ViralShareBarProps) {
           }}
           className={`inline-flex items-center justify-center gap-1.5 rounded-none border font-bold tracking-[0.1em] uppercase transition ${
             props.compact
-              ? "min-h-8 px-3 py-1 text-[10.5px]"
-              : "min-h-11 px-5 py-2.5 text-xs"
+              ? props.quickCopyLabel
+                ? "min-h-9 shrink-0 px-3 py-1.5 text-[10.5px]"
+                : "min-h-8 px-3 py-1 text-[10.5px]"
+              : props.quickCopyLabel
+                ? "min-h-9 px-3.5 py-1.5 text-[10.5px]"
+                : "min-h-11 px-5 py-2.5 text-xs"
           } ${
             shareOpen
               ? "border-[#FF6B6B] bg-[#FF6B6B]/15 text-[#FF6B6B]"
               : "border-white/25 bg-[#1B1E26] text-[#F4F5F6] hover:border-[#FF6B6B] hover:text-white"
           }`}
         >
-          <span>{shareOpen ? "Hide Share" : (props.shareLabel ?? "Share")}</span>
+          <span>{shareOpen ? "Hide Share" : (props.shareLabel ?? "More Share")}</span>
           {!shareOpen && <span aria-hidden="true">↗</span>}
         </button>
       </div>
@@ -164,9 +197,9 @@ export function ViralShareBar(props: ViralShareBarProps) {
           )}
           {props.extraShareContent}
 
-          {(hasPoster || !props.compact) && (
+          {(hasPoster || (!props.compact && !props.quickCopyLabel)) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {!props.compact && (
+              {!props.compact && !props.quickCopyLabel && (
                 <button
                   type="button"
                   onClick={() => void handleCopyText(props.bundle.copyText, "Scorecard copied!")}

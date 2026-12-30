@@ -134,7 +134,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [todayUtc, setTodayUtc] = useState("UTC")
   const [activeDailyDate, setActiveDailyDate] = useState("UTC")
   const [tab, setTab] = useState<StageTab>("play")
-  const [mode, setMode] = useState<GameMode>("songs")
+  const [mode, setMode] = useState<GameMode>("daily")
   const [showMoreModes, setShowMoreModes] = useState(false)
   const [showPracticeOptions, setShowPracticeOptions] = useState(false)
   const [isCompactViewport, setIsCompactViewport] = useState(false)
@@ -424,9 +424,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     }
 
     if (!applyHash(window.location.hash)) {
-      const isReturningWithUnplayedDaily =
-        (loaded.totalNotes > 0 || loaded.streak > 0) && !loaded.dailyArchive[todayKey]
-      setMode(isReturningWithUnplayedDaily ? "daily" : "songs")
+      setMode("daily")
       setPracticePattern(
         buildPracticePattern({
           difficulty: "medium",
@@ -1793,8 +1791,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { label: "Songs", active: tab === "play" && mode === "songs", onClick: () => { stopPlayback(); setShowMoreModes(false); setIncomingCard(null); setTab("play"); setMode("songs"); setPhase("ready") } },
               { label: "Daily", active: tab === "play" && mode === "daily", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("daily"); setActiveDailyDate(todayUtc); setDailyPatterns(buildDailyPatterns(todayUtc)); setStageIndex(0); setPhase("ready") } },
+              { label: "Songs", active: tab === "play" && mode === "songs", onClick: () => { stopPlayback(); setShowMoreModes(false); setIncomingCard(null); setTab("play"); setMode("songs"); setPhase("ready") } },
               { label: "Practice", active: tab === "play" && mode === "practice", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("practice"); setPhase("ready") } },
             ] as const
           ).map((item) => (
@@ -2269,9 +2267,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       )}
 
       {tab === "play" && phase === "ready" && mode !== "songs" && currentPattern && (
-        <div className="my-auto flex flex-col items-center gap-4 py-2 text-center">
-          <div className="space-y-1">
-            <h2 className="nw-display text-2xl font-bold text-[#F4F5F6] sm:text-3xl">
+        <div className="my-auto flex flex-col items-center gap-2.5 py-1 text-center sm:gap-4 sm:py-2">
+          <div className="space-y-0.5 sm:space-y-1">
+            <h2 className="nw-display text-xl font-bold text-[#F4F5F6] sm:text-3xl">
               {mode === "daily"
                 ? `Daily Jam #${dailyIssue}`
                 : mode === "endless"
@@ -2280,7 +2278,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     ? "Echo Jam"
                     : currentPattern.title}
             </h2>
-            <p className="mx-auto max-w-xl text-[11px] tracking-[0.08em] text-[#F4F5F6]/60 uppercase">
+            <p className="mx-auto max-w-xl text-[10px] tracking-[0.08em] text-[#F4F5F6]/60 uppercase sm:text-[11px]">
               {mode === "daily"
                 ? `5 phrases · ${GROOVE_STYLE_LABELS[dailyGroove]} · ${activeDailyDate} (UTC)`
                 : mode === "endless"
@@ -2291,7 +2289,26 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             </p>
           </div>
 
-          <div className="-mx-2 w-[calc(100%+1rem)] max-w-4xl sm:mx-auto sm:w-full">
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === "daily") {
+                startDailyJam(activeDailyDate)
+              } else if (mode === "endless") {
+                startEndlessArcade()
+              } else if (mode === "echo") {
+                startEchoJam()
+              } else {
+                void runContinuousSession({
+                  startMode: "practice",
+                  initialPattern: currentPattern,
+                  grooveStyle: profile.grooveStyle,
+                })
+              }
+            }}
+            aria-label={mode === "daily" ? "Play Daily Jam" : `Start ${mode}`}
+            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] sm:mx-auto sm:w-full"
+          >
             <StaffNotation
               pattern={currentPattern}
               resultsById={{}}
@@ -2304,17 +2321,17 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               compact
               compactViewport={isCompactViewport}
             />
-          </div>
+          </button>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex w-full max-w-md flex-col items-center justify-center gap-2 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-2.5">
             {mode === "daily" && (
               <>
                 <button
                   type="button"
                   onClick={() => startDailyJam(activeDailyDate)}
-                  className="rounded-none bg-brand px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:scale-[1.02] hover:bg-brand-hover"
+                  className="nw-chamfer min-h-11 w-full bg-[#FF6B6B] px-8 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:-translate-y-0.5 hover:bg-[#F4F5F6] sm:w-auto"
                 >
-                  {savedDailyEntry ? "Replay Daily Jam" : "Play Daily Jam"}
+                  {savedDailyEntry ? "▶ Replay Daily Jam" : "▶ Play Daily Jam"}
                 </button>
                 {savedDailyEntry && (
                   <button
@@ -2323,7 +2340,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                       setDailySummaries(savedDailyEntry.summaries)
                       setPhase("summary")
                     }}
-                    className="rounded-none border border-emerald-400/50 bg-emerald-500/15 px-4 py-3 text-sm font-semibold text-emerald-200 hover:border-emerald-300"
+                    className="min-h-9 w-full rounded-none border border-emerald-400/50 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 hover:border-emerald-300 sm:w-auto sm:py-2.5"
                   >
                     Saved {savedDailyEntry.accuracy}% ({savedDailyEntry.grade})
                   </button>
@@ -2335,7 +2352,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               <button
                 type="button"
                 onClick={startEndlessArcade}
-                className="rounded-none bg-brand px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-amber-500/20 transition hover:scale-[1.02] hover:bg-brand-hover"
+                className="nw-chamfer min-h-11 w-full bg-[#FF6B6B] px-7 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:-translate-y-0.5 hover:bg-[#F4F5F6] sm:w-auto"
               >
                 Start Endless Arcade
               </button>
@@ -2345,7 +2362,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               <button
                 type="button"
                 onClick={startEchoJam}
-                className="rounded-none bg-sky-400 px-7 py-3 text-sm font-black text-slate-950 shadow-lg shadow-sky-400/20 transition hover:scale-[1.02] hover:bg-sky-300"
+                className="min-h-11 w-full rounded-none bg-sky-400 px-7 py-2.5 text-xs font-bold tracking-[0.14em] text-slate-950 uppercase transition hover:bg-sky-300 sm:w-auto"
               >
                 Start Echo Jam
               </button>
@@ -2362,21 +2379,21 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                       grooveStyle: profile.grooveStyle,
                     })
                   }
-                  className="rounded-none bg-brand px-6 py-2.5 text-sm font-black text-slate-950 transition hover:bg-brand-hover"
+                  className="nw-chamfer min-h-11 w-full bg-[#FF6B6B] px-6 py-2.5 text-xs font-bold tracking-[0.14em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6] sm:w-auto"
                 >
                   Play ({currentPattern.bpm} BPM)
                 </button>
                 <button
                   type="button"
                   onClick={() => refreshPracticeChart({ increment: true })}
-                  className="rounded-none border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:border-brand"
+                  className="min-h-9 w-full rounded-none border border-white/25 px-4 py-2 text-xs font-semibold text-white hover:border-brand sm:w-auto sm:py-2.5"
                 >
                   New Pattern
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleCopy("link")}
-                  className="rounded-none border border-white/15 px-3.5 py-2.5 text-sm font-semibold text-slate-200 hover:border-sky-400"
+                  className="min-h-9 w-full rounded-none border border-white/15 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400 sm:w-auto sm:py-2.5"
                 >
                   {copiedState === "link" ? "Copied!" : "Share Link"}
                 </button>
@@ -2386,11 +2403,24 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             <button
               type="button"
               onClick={() => void startDemoPlayback(currentPattern)}
-              className="rounded-none border border-sky-400/50 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition hover:border-sky-300"
+              className="min-h-9 w-full rounded-none border border-sky-400/50 bg-sky-500/10 px-4 py-2 text-xs font-semibold text-sky-200 transition hover:border-sky-300 sm:w-auto sm:py-2.5"
             >
               Hear Pattern
             </button>
           </div>
+
+          {mode === "daily" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("songs")
+                setPhase("ready")
+              }}
+              className="text-[11px] font-semibold tracking-[0.1em] text-[#F4F5F6]/65 uppercase underline-offset-4 transition hover:text-white hover:underline"
+            >
+              7 Classic Songs →
+            </button>
+          )}
         </div>
       )}
 
@@ -2862,7 +2892,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     Play Again
                   </button>
                 }
-                shareLabel="Share"
+                quickCopyLabel="📋 Copy Emoji"
+                shareLabel="More Share"
                 secondaryAction={
                   <button
                     type="button"
@@ -2940,7 +2971,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     Play Again
                   </button>
                 }
-                shareLabel="Share"
+                quickCopyLabel="📋 Copy Score"
+                shareLabel="More Share"
                 bundle={buildEndlessShareBundle({
                   round: endless.round,
                   score: arcadeScore,

@@ -379,7 +379,8 @@ export function BlindTempoTest(props: BlindTempoTestProps) {
                 Play Again ({result.bpm} BPM)
               </button>
             }
-            shareLabel="Share"
+            quickCopyLabel="📋 Copy Score"
+            shareLabel="More Share"
             bundle={buildTempoShareBundle({
               result,
               origin: typeof window !== "undefined" ? window.location.origin : "https://glisso.org",
