@@ -114,6 +114,23 @@ function generatePlayerToken(): string {
   return `glisso_${Date.now().toString(36)}_fallback`
 }
 
+/**
+ * Checks whether a Glisso profile or legacy stats record already exists in localStorage.
+ * Must be called before `loadProfile()` because `loadProfile()` writes a fresh profile when missing.
+ * @returns True when a stored profile or legacy stats record is present.
+ */
+export function hasStoredProfile(): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    return (
+      window.localStorage.getItem(PROFILE_KEY) !== null ||
+      window.localStorage.getItem(LEGACY_KEY) !== null
+    )
+  } catch {
+    return false
+  }
+}
+
 /** Loads the player's local Glisso profile, gracefully migrating v1 daily stats if present. */
 export function loadProfile(): GlissoProfile {
   const fallback = createDefaultProfile()

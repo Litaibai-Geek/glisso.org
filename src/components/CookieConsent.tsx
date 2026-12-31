@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { SiteConfig } from "@/config/SiteConfig"
 import { Link } from "@/libs/I18nNavigation"
+import { readCachedConsentRegion, writeCachedConsentRegion } from "@/utils/ConsentRegion"
 import { getStoredConsent, setStoredConsent } from "@/utils/ConsentStorage"
 
 declare global {
@@ -23,25 +24,8 @@ const usesOptionalAds = SiteConfig.ads.enabled
 const consentCookieMaxAge = 60 * 60 * 24 * 180
 const REGION_TIMEOUT_MS = 1200
 
-function readCachedRegion(): "open" | "strict" | "" {
-  try {
-    const raw = window.sessionStorage.getItem(consentRegionStorageKey)
-    return raw === "open" || raw === "strict" ? raw : ""
-  } catch {
-    return ""
-  }
-}
-
-function writeCachedRegion(region: "open" | "strict"): void {
-  try {
-    window.sessionStorage.setItem(consentRegionStorageKey, region)
-  } catch {
-    // Ignore restricted sessionStorage errors.
-  }
-}
-
 async function fetchRequiresConsent(): Promise<boolean> {
-  const cached = readCachedRegion()
+  const cached = readCachedConsentRegion(consentRegionStorageKey)
   if (cached) {
     return cached === "strict"
   }
@@ -56,7 +40,10 @@ async function fetchRequiresConsent(): Promise<boolean> {
     if (response.ok) {
       const data = (await response.json()) as { requiresConsent?: unknown }
       if (typeof data.requiresConsent === "boolean") {
-        writeCachedRegion(data.requiresConsent ? "strict" : "open")
+        writeCachedConsentRegion({
+          key: consentRegionStorageKey,
+          region: data.requiresConsent ? "strict" : "open",
+        })
         return data.requiresConsent
       }
     }

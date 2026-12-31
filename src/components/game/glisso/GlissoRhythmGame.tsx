@@ -5,6 +5,7 @@ import { BlindTempoTest } from "./BlindTempoTest"
 import { CalibrationModal } from "./CalibrationModal"
 import {
   createDefaultProfile,
+  hasStoredProfile,
   loadProfile,
   recordDailyRun,
   recordEndlessRun,
@@ -13,6 +14,7 @@ import {
   recordTempoTestRun,
   saveProfile,
 } from "./glissoStorage"
+import { readIsFirstVisitSession, resolveLandingMode } from "./landingMode"
 import { notifyGameAudioStart } from "./GlissoRadioPlayer"
 import { RhythmAudioEngine } from "./rhythmAudio"
 import {
@@ -134,7 +136,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [todayUtc, setTodayUtc] = useState("UTC")
   const [activeDailyDate, setActiveDailyDate] = useState("UTC")
   const [tab, setTab] = useState<StageTab>("play")
-  const [mode, setMode] = useState<GameMode>("daily")
+  const [mode, setMode] = useState<GameMode>("songs")
   const [showMoreModes, setShowMoreModes] = useState(false)
   const [showPracticeOptions, setShowPracticeOptions] = useState(false)
   const [isCompactViewport, setIsCompactViewport] = useState(false)
@@ -238,7 +240,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const runIdRef = useRef(0)
   const phaseRef = useRef<Phase>("ready")
   const tabRef = useRef<StageTab>("play")
-  const modeRef = useRef<GameMode>("daily")
+  const modeRef = useRef<GameMode>("songs")
   const profileRef = useRef<GlissoProfile>(profile)
 
   // Continuous flow master timeline refs
@@ -323,7 +325,14 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     setTodayUtc(todayKey)
     setActiveDailyDate(todayKey)
     dailyDateRef.current = todayKey
+    const hadStoredProfileBeforeLoad = hasStoredProfile()
+    const isFirstVisitSession = readIsFirstVisitSession(hadStoredProfileBeforeLoad)
     const loaded = loadProfile()
+    const landingMode = resolveLandingMode({
+      profile: loaded,
+      hadStoredProfileBeforeLoad,
+      isFirstVisitSession,
+    })
     setProfile(loaded)
     if (loaded.playerName) setCardFrom(loaded.playerName)
     const todayDaily = buildDailyPatterns(todayKey)
@@ -424,7 +433,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     }
 
     if (!applyHash(window.location.hash)) {
-      setMode("daily")
+      setMode(landingMode)
+      modeRef.current = landingMode
       setPracticePattern(
         buildPracticePattern({
           difficulty: "medium",
@@ -1791,8 +1801,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { label: "Daily", active: tab === "play" && mode === "daily", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("daily"); setActiveDailyDate(todayUtc); setDailyPatterns(buildDailyPatterns(todayUtc)); setStageIndex(0); setPhase("ready") } },
               { label: "Songs", active: tab === "play" && mode === "songs", onClick: () => { stopPlayback(); setShowMoreModes(false); setIncomingCard(null); setTab("play"); setMode("songs"); setPhase("ready") } },
+              { label: "Daily", active: tab === "play" && mode === "daily", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("daily"); setActiveDailyDate(todayUtc); setDailyPatterns(buildDailyPatterns(todayUtc)); setStageIndex(0); setPhase("ready") } },
               { label: "Practice", active: tab === "play" && mode === "practice", onClick: () => { stopPlayback(); setShowMoreModes(false); setTab("play"); setMode("practice"); setPhase("ready") } },
             ] as const
           ).map((item) => (
