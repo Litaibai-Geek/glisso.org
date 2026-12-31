@@ -2868,50 +2868,142 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               )
             })()
           ) : mode === "daily" ? (
-            <>
-              <div className="space-y-1">
-                <p className="text-xs font-bold tracking-[0.22em] text-brand uppercase">
-                  Glisso Daily Jam #{dailyIssue} · {activeDailyDate} (UTC)
-                </p>
-                <p className="text-sm font-black tracking-wide" style={{ color: overallRank.accentHex }}>
-                  {overallRank.title}
-                </p>
-                <div className="flex items-baseline justify-center gap-3">
-                  <span className="text-4xl font-black text-white sm:text-5xl">{overallAccuracy}%</span>
-                  <span className="rounded-none bg-[#FF6B6B] px-2.5 py-0.5 text-xl font-black text-slate-950">
+            <div
+              className="my-auto mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-none border border-white/20 bg-[#12141A] p-3.5 text-left text-[#F4F5F6] shadow-2xl sm:gap-3.5 sm:p-5"
+              style={{ borderTopWidth: 3, borderTopColor: "#FF6B6B" }}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5 sm:pb-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold tracking-[0.18em] text-[#FF6B6B] uppercase sm:text-[10.5px]">
+                    Daily Jam #{dailyIssue} · {activeDailyDate} (UTC)
+                  </p>
+                  <h2
+                    className="nw-display mt-0.5 truncate text-xl font-bold sm:mt-1 sm:text-2xl"
+                    style={{ color: overallRank.accentHex }}
+                  >
+                    {overallRank.title}
+                  </h2>
+                  <p className="mt-0.5 truncate text-[10px] tracking-[0.08em] text-[#F4F5F6]/55 uppercase tabular-nums sm:text-[11px]">
+                    {overallScore > 0 ? `${overallScore.toLocaleString()} PTS · ` : ""}
+                    COMBO {overallMaxCombo}
+                    {profile.streak > 0 ? ` · 🔥 ${profile.streak}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+                  <div className="text-right tabular-nums">
+                    <p className="text-2xl font-bold leading-none text-[#F4F5F6] sm:text-3xl">
+                      {overallAccuracy}%
+                    </p>
+                    {overallMaeMs !== null && (
+                      <p className="mt-0.5 text-[10px] tracking-[0.12em] text-[#F4F5F6]/55">
+                        ±{overallMaeMs}MS
+                      </p>
+                    )}
+                  </div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-none bg-[#FF6B6B] text-xl font-black text-[#12141A] sm:h-12 sm:w-12 sm:text-2xl">
                     {overallGrade}
                   </span>
                 </div>
-                <p className="font-mono text-xs text-slate-300">
-                  {overallScore > 0 ? `${overallScore.toLocaleString()} pts · ` : ""}
-                  Max Combo {overallMaxCombo}
-                  {overallMaeMs !== null ? ` · ±${overallMaeMs}ms` : ""}
-                  {profile.streak > 0 ? ` · Streak ${profile.streak}` : ""}
-                </p>
               </div>
-              <pre className="w-full max-w-lg rounded-none border border-white/15 bg-[#1B1E26] p-2.5 text-left font-mono text-[11px] leading-5 text-slate-100 sm:p-3.5 sm:text-xs sm:leading-6">
-                {dailyShareCard}
-              </pre>
+
+              {/* Compact 5-Phrase Result Grid */}
+              {effectiveSummaryRows.length > 0 && (
+                <div className="grid grid-cols-5 gap-1.5">
+                  {effectiveSummaryRows.map((row, idx) => {
+                    const phraseGrade = gradeFromAccuracy(row.accuracy)
+                    const gradeColorClass =
+                      phraseGrade === "S" || phraseGrade === "A"
+                        ? "text-emerald-300"
+                        : phraseGrade === "B"
+                          ? "text-amber-300"
+                          : "text-rose-300"
+                    return (
+                      <div
+                        key={row.patternId || idx}
+                        className="border border-white/15 bg-[#0C0E12] px-1 py-1.5 text-center sm:px-2 sm:py-2"
+                      >
+                        <p className="text-[9px] font-bold tracking-[0.04em] text-[#F4F5F6]/50 uppercase tabular-nums">
+                          P{idx + 1} · {row.meter}
+                        </p>
+                        <p className="mt-0.5 text-xs font-black text-[#F4F5F6] tabular-nums sm:text-sm">
+                          {row.accuracy}%
+                        </p>
+                        <p className={`text-[10px] font-bold ${gradeColorClass}`}>
+                          {phraseGrade}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Primary 2-Column Action Row */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => startDailyJam(activeDailyDate)}
+                  className="nw-chamfer min-h-11 bg-[#FF6B6B] px-3 py-2.5 text-[11px] font-black tracking-[0.1em] text-[#12141A] uppercase transition hover:bg-[#F4F5F6] sm:text-xs"
+                >
+                  Play Again
+                </button>
+                <button
+                  type="button"
+                  onClick={startEndlessArcade}
+                  className="min-h-11 rounded-none border border-white/25 bg-[#1B1E26] px-3 py-2.5 text-[11px] font-bold tracking-[0.1em] text-[#F4F5F6] uppercase transition hover:border-emerald-400 hover:text-emerald-200 sm:text-xs"
+                >
+                  Play Endless →
+                </button>
+              </div>
+
+              {/* Above-the-Fold One-Tap Leaderboard Submit */}
+              <LeaderboardSubmitBar
+                board="daily"
+                boardKey={activeDailyDate}
+                playerToken={profile.playerToken}
+                playerName={profile.playerName}
+                score={overallScore}
+                accuracy={overallAccuracy}
+                grade={overallGrade}
+                maeMs={overallMaeMs ?? 0}
+                strictTiming={profile.strictTiming}
+                deltas={totalSummaryResults.map((r) => r.deltaMs)}
+                strayTaps={totalSummaryStray}
+                meta={{ issue: dailyIssue }}
+                onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
+                onOpenLeaderboard={(b, key) => {
+                  stopPlayback()
+                  setLeaderboardFocus({ board: b, boardKey: key })
+                  setTab("leaderboard")
+                }}
+              />
+
+              {/* Compact Share Controls */}
               <ViralShareBar
-                primaryAction={
-                  <button
-                    type="button"
-                    onClick={() => startDailyJam(activeDailyDate)}
-                    className="nw-chamfer min-h-11 bg-brand px-6 py-2.5 text-xs font-black tracking-[0.12em] text-slate-950 uppercase transition hover:bg-brand-hover"
-                  >
-                    Play Again
-                  </button>
-                }
+                compact
                 quickCopyLabel="📋 Copy Emoji"
                 shareLabel="More Share"
+                copyLabel="Copy Emoji"
                 secondaryAction={
                   <button
                     type="button"
-                    onClick={startEndlessArcade}
-                    className="text-xs font-bold tracking-[0.1em] text-emerald-300/90 uppercase underline-offset-4 transition hover:text-emerald-200 hover:underline"
+                    onClick={() => {
+                      setMode("songs")
+                      setPhase("ready")
+                      centerStageInViewport(rootRef.current)
+                    }}
+                    className="text-[11px] font-semibold tracking-[0.1em] text-[#F4F5F6]/65 uppercase underline-offset-4 transition hover:text-white hover:underline"
                   >
-                    Play Endless →
+                    7 Classic Songs →
                   </button>
+                }
+                extraShareContent={
+                  dailyShareCard ? (
+                    <pre className="w-full overflow-x-auto rounded-none border border-white/10 bg-[#0C0E12] p-2.5 text-left font-mono text-[11px] leading-5 text-slate-200">
+                      {dailyShareCard}
+                    </pre>
+                  ) : null
                 }
                 bundle={buildDailyShareBundle({
                   dateLabel: activeDailyDate,
@@ -2934,29 +3026,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                     streak: profile.streak,
                   })
                 }
-                copyLabel="Copy Emoji"
               />
-              <LeaderboardSubmitBar
-                board="daily"
-                boardKey={activeDailyDate}
-                playerToken={profile.playerToken}
-                playerName={profile.playerName}
-                score={overallScore}
-                accuracy={overallAccuracy}
-                grade={overallGrade}
-                maeMs={overallMaeMs ?? 0}
-                strictTiming={profile.strictTiming}
-                deltas={totalSummaryResults.map((r) => r.deltaMs)}
-                strayTaps={totalSummaryStray}
-                meta={{ issue: dailyIssue }}
-                onSavePlayerName={(name) => updateProfilePref({ playerName: name })}
-                onOpenLeaderboard={(b, key) => {
-                  stopPlayback()
-                  setLeaderboardFocus({ board: b, boardKey: key })
-                  setTab("leaderboard")
-                }}
-              />
-            </>
+            </div>
           ) : (
             <>
               <div className="space-y-1">

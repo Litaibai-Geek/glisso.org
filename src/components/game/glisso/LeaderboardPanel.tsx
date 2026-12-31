@@ -437,7 +437,13 @@ export function LeaderboardSubmitBar(props: {
             maxLength={16}
             value={nameInput}
             onChange={(event) => setNameInput(event.target.value)}
-            placeholder="Nickname (2–16)"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault()
+                void handleSubmit()
+              }
+            }}
+            placeholder="Nickname for Top 50"
             aria-label="Leaderboard nickname"
             className="min-h-9 min-w-0 flex-1 rounded-none border border-white/15 bg-[#12141A] px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-brand focus:outline-none"
           />
@@ -447,7 +453,7 @@ export function LeaderboardSubmitBar(props: {
             onClick={() => void handleSubmit()}
             className="min-h-9 shrink-0 rounded-none bg-brand px-3 py-1.5 text-[11px] font-bold text-slate-950 uppercase transition hover:bg-brand-hover disabled:opacity-50"
           >
-            {submitting ? "..." : "Post"}
+            {submitting ? "Posting..." : "🏆 Post Score"}
           </button>
           <button
             type="button"
