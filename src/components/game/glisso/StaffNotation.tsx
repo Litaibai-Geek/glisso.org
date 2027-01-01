@@ -654,7 +654,8 @@ export function StaffNotation(props: StaffNotationProps) {
     >
       <svg
         viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-        className="block h-full w-full touch-none"
+        style={{ aspectRatio: `${vb.w} / ${vb.h}` }}
+        className="block h-auto w-full touch-none"
         role="img"
         aria-label={`Rhythm sight reading staff for ${pattern.title} in ${pattern.meter} time at ${pattern.bpm} BPM`}
       >

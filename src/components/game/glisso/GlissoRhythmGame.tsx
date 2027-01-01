@@ -1309,6 +1309,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
 
     const spec = getMeterSpec(pattern.meter)
     const secPerTick = getSecondsPerTick(pattern.bpm, pattern.meter)
+    const pxPerTick = getScrollPixelsPerTick(pattern.meter)
     const countInTicks = spec.countInPulses * spec.ticksPerPulse
     const startSec = engine.nowSeconds() + 0.14
     subStartSecRef.current = startSec
@@ -1327,11 +1328,18 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       if (runIdRef.current !== myRunId) return
       const elapsedSec = engine.nowSeconds() - subStartSecRef.current
       const tickPos = elapsedSec / secPerTick
-      if (tickPos >= 0 && tickPos < countInTicks) {
-        const nextCountIn = Math.floor(tickPos / spec.ticksPerPulse) + 1
-        if (countInShownRef.current !== nextCountIn) {
-          countInShownRef.current = nextCountIn
-          setCountInBeat(nextCountIn)
+      if (tickPos < countInTicks) {
+        if (tickPos >= 0) {
+          const nextCountIn = Math.floor(tickPos / spec.ticksPerPulse) + 1
+          if (countInShownRef.current !== nextCountIn) {
+            countInShownRef.current = nextCountIn
+            setCountInBeat(nextCountIn)
+          }
+        }
+        if (scrollTrackRef.current) {
+          const leadTick = tickPos - countInTicks
+          const tx = SCROLL_HIT_LINE_X - leadTick * pxPerTick
+          scrollTrackRef.current.setAttribute("transform", `translate(${tx.toFixed(1)}, 0)`)
         }
         if (playheadRef.current) playheadRef.current.setAttribute("opacity", "0")
       } else {
@@ -1341,6 +1349,11 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
         }
         const pt = tickPos - countInTicks
         if (pt >= 0 && pt <= pattern.totalTicks + 2) {
+          const clamped = Math.min(pattern.totalTicks + 1, Math.max(0, pt))
+          if (scrollTrackRef.current) {
+            const tx = SCROLL_HIT_LINE_X - clamped * pxPerTick
+            scrollTrackRef.current.setAttribute("transform", `translate(${tx.toFixed(1)}, 0)`)
+          }
           const x = tickToStaffX(Math.min(pattern.totalTicks, Math.max(0, pt)), pattern.totalTicks)
           if (playheadRef.current) {
             playheadRef.current.setAttribute("opacity", "1")
@@ -2237,11 +2250,18 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             })}
           </div>
 
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => startSongRun(selectedSong.id)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault()
+                startSongRun(selectedSong.id)
+              }
+            }}
             aria-label={`Play ${selectedSong.title}`}
-            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] sm:mx-auto sm:w-full"
+            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6B6B] sm:mx-auto sm:w-full"
           >
             <StaffNotation
               pattern={selectedSong.phrases[0] ?? currentPattern!}
@@ -2253,7 +2273,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               compact
               compactViewport={isCompactViewport}
             />
-          </button>
+          </div>
 
           <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-2.5">
             <button
@@ -2277,8 +2297,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
       )}
 
       {tab === "play" && phase === "ready" && mode !== "songs" && currentPattern && (
-        <div className="my-auto flex flex-col items-center gap-2.5 py-1 text-center sm:gap-4 sm:py-2">
-          <div className="space-y-0.5 sm:space-y-1">
+        <div className="my-auto flex flex-col gap-2.5 py-1 sm:gap-4 sm:py-2">
+          <div className="space-y-0.5 text-center sm:space-y-1">
             <h2 className="nw-display text-xl font-bold text-[#F4F5F6] sm:text-3xl">
               {mode === "daily"
                 ? `Daily Jam #${dailyIssue}`
@@ -2299,8 +2319,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             </p>
           </div>
 
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               if (mode === "daily") {
                 startDailyJam(activeDailyDate)
@@ -2316,8 +2337,26 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 })
               }
             }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault()
+                if (mode === "daily") {
+                  startDailyJam(activeDailyDate)
+                } else if (mode === "endless") {
+                  startEndlessArcade()
+                } else if (mode === "echo") {
+                  startEchoJam()
+                } else {
+                  void runContinuousSession({
+                    startMode: "practice",
+                    initialPattern: currentPattern,
+                    grooveStyle: profile.grooveStyle,
+                  })
+                }
+              }
+            }}
             aria-label={mode === "daily" ? "Play Daily Jam" : `Start ${mode}`}
-            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] sm:mx-auto sm:w-full"
+            className="-mx-2 block w-[calc(100%+1rem)] max-w-4xl cursor-pointer text-left transition hover:brightness-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6B6B] sm:mx-auto sm:w-full"
           >
             <StaffNotation
               pattern={currentPattern}
@@ -2331,9 +2370,9 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
               compact
               compactViewport={isCompactViewport}
             />
-          </button>
+          </div>
 
-          <div className="flex w-full max-w-md flex-col items-center justify-center gap-2 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-2.5">
+          <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:flex-wrap sm:gap-2.5">
             {mode === "daily" && (
               <>
                 <button
@@ -2426,7 +2465,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
                 setMode("songs")
                 setPhase("ready")
               }}
-              className="text-[11px] font-semibold tracking-[0.1em] text-[#F4F5F6]/65 uppercase underline-offset-4 transition hover:text-white hover:underline"
+              className="self-center text-[11px] font-semibold tracking-[0.1em] text-[#F4F5F6]/65 uppercase underline-offset-4 transition hover:text-white hover:underline"
             >
               7 Classic Songs →
             </button>
@@ -2869,7 +2908,7 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
             })()
           ) : mode === "daily" ? (
             <div
-              className="my-auto mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-none border border-white/20 bg-[#12141A] p-3.5 text-left text-[#F4F5F6] shadow-2xl sm:gap-3.5 sm:p-5"
+              className="my-auto mx-auto flex w-full max-w-3xl flex-col gap-3 rounded-none border border-white/20 bg-[#12141A] p-3.5 text-left text-[#F4F5F6] shadow-2xl sm:gap-3.5 sm:p-5"
               style={{ borderTopWidth: 3, borderTopColor: "#FF6B6B" }}
             >
               {/* Header */}
