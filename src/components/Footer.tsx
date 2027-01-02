@@ -59,6 +59,33 @@ export async function Footer(props: { locale: SupportedLocale }) {
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
           <div>
             <h3 className="text-[10px] font-bold tracking-[0.18em] text-[#12141A] uppercase">
+              Tools
+            </h3>
+            <ul className="mt-3 space-y-2 text-[11px]">
+              <li>
+                <Link href="/" className="transition hover:text-[#E5484D]">
+                  Daily Rhythm Game
+                </Link>
+              </li>
+              <li>
+                <Link href="/tempo-test/" className="transition hover:text-[#E5484D]">
+                  Blind Tempo Test
+                </Link>
+              </li>
+              <li>
+                <Link href="/rhythm-trainer/" className="transition hover:text-[#E5484D]">
+                  Rhythm Trainer
+                </Link>
+              </li>
+              <li>
+                <Link href="/rhythm-ear-training/" className="transition hover:text-[#E5484D]">
+                  Rhythm Ear Training
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-[10px] font-bold tracking-[0.18em] text-[#12141A] uppercase">
               {configuredLocale?.navigation?.label ?? footerT("guides")}
             </h3>
             <ul className="mt-3 space-y-2 text-[11px]">

@@ -4,7 +4,7 @@
 
 Canonical URL: https://glisso.org/
 Source Repository: https://github.com/Litaibai-Geek/glisso.org
-Last verified: 2026-12-27
+Last verified: 2027-01-02
 Summary index: https://glisso.org/llms.txt
 Contact: hello@glisso.org
 
@@ -167,6 +167,9 @@ Yes. Glisso at glisso.org is 100% free with zero sign-up, zero paid subscription
 - https://glisso.org/contact/
 - https://glisso.org/privacy/
 - https://glisso.org/editorial-policy/
+- https://glisso.org/tempo-test/
+- https://glisso.org/rhythm-trainer/
+- https://glisso.org/rhythm-ear-training/
 - https://glisso.org/how-to-play/
 - https://glisso.org/tips/
 - https://glisso.org/how-to-play/how-to-play-glisso-daily/

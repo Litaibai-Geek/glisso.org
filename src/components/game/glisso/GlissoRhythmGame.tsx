@@ -132,13 +132,20 @@ const FOCUSES: Array<{ id: SkillFocus; label: string }> = [
 const INITIAL_PREVIEW = buildDailyPatterns("2026-01-01")[2]
 
 /** Continuous, chord-backed arcade rhythm sight-reading game with Daily Jam, Endless, Echo Jam, Tempo Test, and Ghost Duel. */
-export function GlissoRhythmGame(props: { resetNonce?: number }) {
+export function GlissoRhythmGame(props: {
+  resetNonce?: number
+  initialTab?: StageTab
+  initialMode?: GameMode
+  initialShowPracticeOptions?: boolean
+}) {
+  const initialTab: StageTab = props.initialTab ?? "play"
+  const initialMode: GameMode = props.initialMode ?? "songs"
   const [todayUtc, setTodayUtc] = useState("UTC")
   const [activeDailyDate, setActiveDailyDate] = useState("UTC")
-  const [tab, setTab] = useState<StageTab>("play")
-  const [mode, setMode] = useState<GameMode>("songs")
+  const [tab, setTab] = useState<StageTab>(initialTab)
+  const [mode, setMode] = useState<GameMode>(initialMode)
   const [showMoreModes, setShowMoreModes] = useState(false)
-  const [showPracticeOptions, setShowPracticeOptions] = useState(false)
+  const [showPracticeOptions, setShowPracticeOptions] = useState(Boolean(props.initialShowPracticeOptions))
   const [isCompactViewport, setIsCompactViewport] = useState(false)
   const isCompactViewportRef = useRef(false)
   isCompactViewportRef.current = isCompactViewport
@@ -182,7 +189,17 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [practiceFocus, setPracticeFocus] = useState<SkillFocus>("all")
   const [practiceBpm, setPracticeBpm] = useState(DEFAULT_PRACTICE_BPM)
   const [practiceNonce, setPracticeNonce] = useState(1)
-  const [practicePattern, setPracticePattern] = useState<RhythmPattern | null>(null)
+  const [practicePattern, setPracticePattern] = useState<RhythmPattern | null>(() =>
+    initialMode === "practice"
+      ? buildPracticePattern({
+          difficulty: "medium",
+          meter: "4/4",
+          focus: "all",
+          bpm: DEFAULT_PRACTICE_BPM,
+          nonce: 1,
+        })
+      : null,
+  )
   const [incomingChallenge, setIncomingChallenge] = useState<ChallengePayload | null>(null)
   const [incomingDuel, setIncomingDuel] = useState<DuelPayload | null>(null)
 
@@ -198,7 +215,17 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const [endlessMaxBpm, setEndlessMaxBpm] = useState(84)
 
   const [echoRound, setEchoRound] = useState(1)
-  const [echoPattern, setEchoPattern] = useState<RhythmPattern | null>(null)
+  const [echoPattern, setEchoPattern] = useState<RhythmPattern | null>(() =>
+    initialMode === "echo"
+      ? buildPracticePattern({
+          difficulty: "easy",
+          meter: "4/4",
+          focus: "all",
+          bpm: 90,
+          nonce: 11,
+        })
+      : null,
+  )
   const [selectedSongId, setSelectedSongId] = useState<string>(SONG_LIBRARY[0]?.id ?? "ode-to-joy")
   const [activeSongPattern, setActiveSongPattern] = useState<RhythmPattern | null>(null)
   const [songSummaries, setSongSummaries] = useState<StageSummary[]>([])
@@ -239,8 +266,8 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
   const rafRef = useRef<number | null>(null)
   const runIdRef = useRef(0)
   const phaseRef = useRef<Phase>("ready")
-  const tabRef = useRef<StageTab>("play")
-  const modeRef = useRef<GameMode>("songs")
+  const tabRef = useRef<StageTab>(initialTab)
+  const modeRef = useRef<GameMode>(initialMode)
   const profileRef = useRef<GlissoProfile>(profile)
 
   // Continuous flow master timeline refs
@@ -433,8 +460,15 @@ export function GlissoRhythmGame(props: { resetNonce?: number }) {
     }
 
     if (!applyHash(window.location.hash)) {
-      setMode(landingMode)
-      modeRef.current = landingMode
+      if (props.initialTab === undefined && props.initialMode === undefined) {
+        setMode(landingMode)
+        modeRef.current = landingMode
+      } else {
+        setTab(initialTab)
+        tabRef.current = initialTab
+        setMode(initialMode)
+        modeRef.current = initialMode
+      }
       setPracticePattern(
         buildPracticePattern({
           difficulty: "medium",

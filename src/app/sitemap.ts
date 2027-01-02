@@ -19,6 +19,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const plan = getSitePlan(locale)
     const fixedRoutes = [
       "/",
+      "/tempo-test/",
+      "/rhythm-trainer/",
+      "/rhythm-ear-training/",
       "/about/",
       "/contact/",
       "/privacy/",

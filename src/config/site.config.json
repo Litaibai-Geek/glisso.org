@@ -77,6 +77,14 @@
         "label": "Guides",
         "items": [
           {
+            "label": "Tempo Test",
+            "href": "/tempo-test/"
+          },
+          {
+            "label": "Rhythm Trainer",
+            "href": "/rhythm-trainer/"
+          },
+          {
             "label": "How to Play",
             "href": "/how-to-play/"
           },
@@ -156,6 +164,14 @@
   "navigation": {
     "label": "Guides",
     "items": [
+      {
+        "label": "Tempo Test",
+        "href": "/tempo-test/"
+      },
+      {
+        "label": "Rhythm Trainer",
+        "href": "/rhythm-trainer/"
+      },
       {
         "label": "How to Play",
         "href": "/how-to-play/"

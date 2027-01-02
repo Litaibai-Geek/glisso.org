@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { GlissoRhythmGame } from "@/components/game/glisso/GlissoRhythmGame"
 
-export const playableGameKeys = ["glisso-rhythm", "qb-read-demo", "clicker-demo"] as const
+export const playableGameKeys = [
+  "glisso-rhythm",
+  "glisso-tempo",
+  "glisso-trainer",
+  "glisso-ear-training",
+  "qb-read-demo",
+  "clicker-demo",
+] as const
 export type PlayableGameKey = (typeof playableGameKeys)[number]
 
 type ReceiverId = 0 | 1 | 2
@@ -616,6 +623,21 @@ function ClickerDemoGame() {
 export function PlayableGameCanvas(props: { componentKey?: string; resetNonce?: number }) {
   if (props.componentKey === "glisso-rhythm") {
     return <GlissoRhythmGame resetNonce={props.resetNonce} />
+  }
+  if (props.componentKey === "glisso-tempo") {
+    return <GlissoRhythmGame initialTab="tempo" resetNonce={props.resetNonce} />
+  }
+  if (props.componentKey === "glisso-trainer") {
+    return (
+      <GlissoRhythmGame
+        initialMode="practice"
+        initialShowPracticeOptions
+        resetNonce={props.resetNonce}
+      />
+    )
+  }
+  if (props.componentKey === "glisso-ear-training") {
+    return <GlissoRhythmGame initialMode="echo" resetNonce={props.resetNonce} />
   }
   if (props.componentKey === "clicker-demo") {
     return <ClickerDemoGame key={props.resetNonce} />

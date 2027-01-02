@@ -4,7 +4,7 @@
 
 Canonical URL: https://glisso.org/
 Source Repository: https://github.com/Litaibai-Geek/glisso.org
-Last verified: 2026-12-27
+Last verified: 2027-01-02
 Full reference: https://glisso.org/llms-full.txt
 
 ## Core Play Modes
@@ -32,6 +32,12 @@ Full reference: https://glisso.org/llms-full.txt
 - **Studio Toggles:** Hold Mode (grades sustain duration), Melody Contour vs. Flat Rhythm, Pure Read (blind cursor), 8th Tick offbeat subdivision cue.
 - **Audio & Kits:** 4 tap kits (`Woodblock`, `Piano`, `Rimshot`, `Marimba`) and 4 backing groove styles (`Neo-Soul`, `Synthwave`, `Lo-Fi Hop`, `Chiptune`).
 - **Audio Offset Calibration:** 5-second click-tap calibration tool supporting `-180ms` to `+180ms` to compensate for Bluetooth headphones and wireless audio delay.
+
+## Dedicated Evergreen Tool Pages
+
+- [Blind Tempo Test — Are You Rushing or Dragging?](https://glisso.org/tempo-test/)
+- [Online Rhythm Sight-Reading Trainer (4/4, 3/4, 6/8)](https://glisso.org/rhythm-trainer/)
+- [Rhythm Ear Training & Clap-Back Game](https://glisso.org/rhythm-ear-training/)
 
 ## Published Guides
 

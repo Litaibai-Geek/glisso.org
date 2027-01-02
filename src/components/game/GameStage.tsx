@@ -11,6 +11,8 @@ type ControlItem = {
 
 type GameStageProps = {
   title: string
+  kicker?: string
+  eyebrow?: string
   subtitle?: string
   stageMode: "iframe" | "component"
   iframeUrl?: string
@@ -71,13 +73,13 @@ export function GameStage(props: GameStageProps) {
       <div className="mx-auto max-w-6xl px-0 py-1.5 sm:px-6 sm:py-6 lg:px-8 [@media(max-height:500px)]:py-2">
         <header className="mb-1.5 px-4 text-center sm:mb-4 sm:px-0 [@media(max-height:500px)]:mb-2">
           <p className="hidden text-[10px] font-bold tracking-[0.22em] text-[#E5484D] uppercase sm:block">
-            // 00 — Rhythm Sight-Reading Console
+            {props.kicker ?? "// 00 — Rhythm Sight-Reading Console"}
           </p>
           <h1 className="nw-display mt-0.5 text-xl font-bold leading-none text-[#12141A] sm:mt-1.5 sm:text-5xl [@media(max-height:500px)]:text-2xl">
             {props.title}
           </h1>
           <p className="mt-1 hidden text-[10px] font-medium tracking-[0.16em] text-[#12141A]/55 uppercase sm:block [@media(max-height:500px)]:mt-1">
-            Scrolling 60fps Staff · 7 Classics · UTC Daily · Web Audio
+            {props.eyebrow ?? "Scrolling 60fps Staff · 7 Classics · UTC Daily · Web Audio"}
           </p>
         </header>
 

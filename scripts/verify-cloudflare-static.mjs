@@ -32,7 +32,8 @@ for (const locale of locales) {
   const manifest = json(path.join(dir, "content-manifest.json"))
   const activeSections = new Set(plan.sections.filter(section => section.status === "published").map(section => section.slug))
   const pages = [
-    "/", "/about/", "/contact/", "/privacy/", "/editorial-policy/",
+    "/", "/tempo-test/", "/rhythm-trainer/", "/rhythm-ear-training/",
+    "/about/", "/contact/", "/privacy/", "/editorial-policy/",
     ...plan.sections.filter((section) => section.status === "published")
       .map((section) => "/" + section.slug + "/"),
     ...manifest.filter((entry) => entry.status === "published" && activeSections.has(entry.section)).map((entry) => entry.url),
