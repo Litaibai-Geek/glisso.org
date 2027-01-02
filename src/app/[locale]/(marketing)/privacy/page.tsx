@@ -119,10 +119,54 @@ export default async function PrivacyPage(props: PrivacyPageProps) {
             trends, and you can opt out at any time through{" "}
             <strong>Cookie settings</strong>. Glisso currently runs with
             display advertising disabled to prioritize playability and fast page
-            loads. If advertising is enabled in the future (for example through
-            Adsterra), ad scripts will respect your Cookie settings consent
+            loads. If advertising is enabled in the future (including Google
+            AdSense), ad scripts will respect your Cookie settings consent
             choice and may apply limited traffic-ratio gating so most visitors
             keep a lightweight practice experience.
+          </p>
+        </section>
+
+        <section data-privacy-section="third-party-advertising">
+          <h2>Third-party advertising, cookies, and web beacons</h2>
+          <p>
+            When display advertising is enabled on glisso.org, third-party
+            vendors, including Google, use cookies, web beacons, and similar
+            identifiers to serve ads based on a visitor&apos;s prior visits to
+            this website or other websites. Google&apos;s use of advertising
+            cookies enables Google and its partners to serve personalized or
+            non-personalized ads to visitors based on their visit to glisso.org
+            and/or other sites on the Internet.
+          </p>
+          <p>
+            Visitors may opt out of personalized advertising at any time by
+            visiting{" "}
+            <a
+              href="https://adssettings.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Ads Settings
+            </a>{" "}
+            or{" "}
+            <a
+              href="https://www.aboutads.info/choices/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              YourAdChoices (aboutads.info)
+            </a>
+            . To learn more about how Google uses information from partner sites
+            and apps, visit{" "}
+            <a
+              href="https://policies.google.com/technologies/ads"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Privacy &amp; Terms — Advertising
+            </a>
+            . You can also manage or withdraw your consent preferences on
+            glisso.org at any time via <strong>Cookie settings</strong> in the
+            footer.
           </p>
         </section>
 
@@ -144,8 +188,8 @@ export default async function PrivacyPage(props: PrivacyPageProps) {
           <h2>Changes to this policy</h2>
           <p>
             We update this policy whenever site features, analytics, advertising
-            configuration, or legal requirements change. Last updated: December
-            29, 2026.
+            configuration, or legal requirements change. Last updated: January
+            2, 2027.
           </p>
         </section>
       </div>

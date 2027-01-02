@@ -93,6 +93,42 @@ export default async function AboutPage(props: AboutPageProps) {
         {paragraphs.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
+
+        <section>
+          <h2>Publisher, engineering &amp; editorial team</h2>
+          <p>
+            <strong>glisso.org</strong> is independently engineered, published,
+            and maintained by <strong>Glisso Studio</strong>, a small
+            web-audio and music-education project focused on fast, accessible,
+            zero-login browser practice tools. Our application architecture and
+            core modules are openly reviewable in the{" "}
+            <a
+              href="https://github.com/Litaibai-Geek/glisso.org"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Glisso public GitHub repository
+            </a>
+            .
+          </p>
+          <p>
+            Interactive rhythm charts, public-domain song arrangements, and
+            timing windows are verified with automated unit tests across our
+            12-tick-per-quarter-note engine. Written guides are cross-checked
+            against established music-theory and browser standards references
+            including Musictheory.net, MDN Web Docs, and the W3C Web Audio API
+            Specification before publication.
+          </p>
+          <p>
+            For bug reports, notation corrections, press notes, or policy
+            inquiries, reach us directly at{" "}
+            <a href="mailto:hello@glisso.org">hello@glisso.org</a> or visit our{" "}
+            <Link href="/contact/">Contact</Link>,{" "}
+            <Link href="/editorial-policy/">Editorial Policy</Link>,{" "}
+            <Link href="/privacy/">Privacy Policy</Link>, and{" "}
+            <Link href="/terms/">Terms of Service</Link> pages.
+          </p>
+        </section>
       </div>
 
       <div className="mt-10 flex flex-wrap gap-3 border-t border-[#12141A]/15 pt-8">
@@ -113,6 +149,12 @@ export default async function AboutPage(props: AboutPageProps) {
           className="rounded-none border border-[#12141A]/25 px-5 py-2.5 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:bg-[#12141A] hover:text-[#F4F5F6]"
         >
           {t("editorial_title")}
+        </Link>
+        <Link
+          href="/terms/"
+          className="rounded-none border border-[#12141A]/25 px-5 py-2.5 text-[11px] font-bold tracking-[0.12em] text-[#12141A] uppercase transition hover:bg-[#12141A] hover:text-[#F4F5F6]"
+        >
+          Terms of Service
         </Link>
       </div>
     </div>

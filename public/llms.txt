@@ -58,6 +58,7 @@ Full reference: https://glisso.org/llms-full.txt
 - [About Glisso](https://glisso.org/about/)
 - [Contact](https://glisso.org/contact/)
 - [Privacy Policy](https://glisso.org/privacy/)
+- [Terms of Service](https://glisso.org/terms/)
 - [Editorial Policy](https://glisso.org/editorial-policy/)
 
 ## Independence & Privacy

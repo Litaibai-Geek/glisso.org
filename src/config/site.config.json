@@ -109,6 +109,10 @@
             "href": "/privacy/"
           },
           {
+            "label": "Terms of Service",
+            "href": "/terms/"
+          },
+          {
             "label": "Editorial policy",
             "href": "/editorial-policy/"
           }
@@ -195,6 +199,10 @@
       {
         "label": "Privacy",
         "href": "/privacy/"
+      },
+      {
+        "label": "Terms of Service",
+        "href": "/terms/"
       },
       {
         "label": "Editorial policy",

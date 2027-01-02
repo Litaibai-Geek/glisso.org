@@ -33,7 +33,7 @@ for (const locale of locales) {
   const activeSections = new Set(plan.sections.filter(section => section.status === "published").map(section => section.slug))
   const pages = [
     "/", "/tempo-test/", "/rhythm-trainer/", "/rhythm-ear-training/",
-    "/about/", "/contact/", "/privacy/", "/editorial-policy/",
+    "/about/", "/contact/", "/privacy/", "/terms/", "/editorial-policy/",
     ...plan.sections.filter((section) => section.status === "published")
       .map((section) => "/" + section.slug + "/"),
     ...manifest.filter((entry) => entry.status === "published" && activeSections.has(entry.section)).map((entry) => entry.url),

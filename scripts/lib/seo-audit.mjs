@@ -2,7 +2,7 @@ import path from "node:path"
 
 export const fixedRoutes = [
   "/", "/tempo-test/", "/rhythm-trainer/", "/rhythm-ear-training/",
-  "/about/", "/contact/", "/privacy/", "/editorial-policy/",
+  "/about/", "/contact/", "/privacy/", "/terms/", "/editorial-policy/",
 ]
 const staticFile = /\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2?|pdf|mp4|webm|txt|xml)$/iu
 const routePattern = /^\/(?:[a-z0-9-]+\/)*$/u

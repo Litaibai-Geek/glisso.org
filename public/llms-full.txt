@@ -166,6 +166,7 @@ Yes. Glisso at glisso.org is 100% free with zero sign-up, zero paid subscription
 - https://glisso.org/about/
 - https://glisso.org/contact/
 - https://glisso.org/privacy/
+- https://glisso.org/terms/
 - https://glisso.org/editorial-policy/
 - https://glisso.org/tempo-test/
 - https://glisso.org/rhythm-trainer/

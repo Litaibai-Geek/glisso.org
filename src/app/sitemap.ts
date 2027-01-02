@@ -25,6 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "/about/",
       "/contact/",
       "/privacy/",
+      "/terms/",
       "/editorial-policy/",
       ...plan.sections.filter((section) => section.status === "published")
         .map((section) => `/${section.slug}/`),
