@@ -127,6 +127,12 @@ export function GameStage(props: GameStageProps) {
           </button>
         </div>
 
+        {props.subtitle && (
+          <p className="mx-auto mt-5 max-w-3xl px-4 text-center text-xs leading-6 text-[#12141A]/75 sm:px-0">
+            {props.subtitle}
+          </p>
+        )}
+
         {((props.controls && props.controls.length > 0) || (props.tips && props.tips.length > 0)) && (
           <div className="mx-4 mt-7 grid gap-px border border-[#12141A]/15 bg-[#12141A]/15 sm:mx-0 md:grid-cols-2">
             {props.controls && props.controls.length > 0 && (
@@ -163,7 +169,10 @@ export function GameStage(props: GameStageProps) {
         )}
 
         {props.disclaimer && (
-          <p className="mt-4 px-4 text-center text-[10.5px] tracking-[0.04em] text-[#12141A]/50 sm:px-0">
+          <p
+            data-nosnippet=""
+            className="mt-4 px-4 text-center text-[10.5px] tracking-[0.04em] text-[#12141A]/50 sm:px-0"
+          >
             {props.disclaimer}
           </p>
         )}

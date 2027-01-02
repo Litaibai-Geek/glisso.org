@@ -49,7 +49,10 @@ export async function Footer(props: { locale: SupportedLocale }) {
           <h2 className="nw-display text-base font-bold tracking-[0.22em] text-[#12141A]">
             {plan.site.name}
           </h2>
-          <p className="mt-3 max-w-md text-xs leading-6 text-[#12141A]/60">
+          <p
+            data-nosnippet=""
+            className="mt-3 max-w-md text-xs leading-6 text-[#12141A]/60"
+          >
             {footerDescription}
           </p>
         </div>

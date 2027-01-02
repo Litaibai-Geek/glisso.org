@@ -3,12 +3,12 @@
     "name": "Glisso",
     "locale": "en",
     "topic": "Glisso",
-    "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback.",
+    "description": "Play Glisso free online — a browser daily rhythm game & sight-reading trainer with 60fps scrolling sheet music, 7 classic songs & tempo test. No mic needed.",
     "siteUrl": "https://glisso.org",
     "generatedAt": "2026-12-27T12:48:00.000Z",
     "contactEmail": "hello@glisso.org",
     "seoTitle": "Glisso - Daily Rhythm Sight Reading Game | Play Free Online",
-    "seoDescription": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback."
+    "seoDescription": "Play Glisso free online — a browser daily rhythm game & sight-reading trainer with 60fps scrolling sheet music, 7 classic songs & tempo test. No mic needed."
   },
   "navigation": [
     {
@@ -56,7 +56,7 @@
       {
         "type": "game-stage",
         "title": "Glisso",
-        "description": "Play Glisso free in your browser — a daily rhythm sight reading game with a 60fps scrolling staff, 7 classic songs, UTC Daily Jam, Blind Tempo Test, Web Audio count-in, and millisecond timing feedback.",
+        "description": "Play Glisso free online — a browser daily rhythm game & sight-reading trainer with 60fps scrolling sheet music, 7 classic songs & tempo test. No mic needed.",
         "stageMode": "component",
         "componentKey": "glisso-rhythm",
         "aspectRatio": "16/9",
